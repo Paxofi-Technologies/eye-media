@@ -28,6 +28,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M8 21h8M12 18v3M9 9l5 3-5 3V9z" />
     </>
   ),
+  audience: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M6 17v-5M11 17V7M16 17v-8M21 17v-3" />
+    </>
+  ),
   audit: (
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7" />

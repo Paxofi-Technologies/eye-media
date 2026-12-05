@@ -38,5 +38,16 @@ To take a video off the air quickly: open it and press **Withdraw from the chann
 
 **Privacy:** videos approved for the channel only are never public files. Viewers receive a short-lived pass for the programme on air, which stops working soon after the programme ends.
 
+## 5. Audience figures
+**Admin → Channel audience** (`/admin/audience`; admins, editors and media managers) shows, for any day in Lagos time:
+- **Watching now:** viewers in the last full minute (today only; figures arrive within about 15 seconds).
+- **Peak viewers** and when the peak was, **viewer-hours**, and how many items had viewers.
+- **Per programme:** each airing with the minutes it was watched, *viewer-minutes* (one viewer watching one minute = 1), *peak* (most viewers in any minute) and *average* (over the minutes it had viewers). Fallback items and live events are listed too.
+- **Per hour:** peak viewers and viewer-minutes for each hour.
+
+**How viewers are counted:** while the channel is actually playing and the page is on screen, the player tells the server about every 45 seconds. Each browser tab is counted once per minute, against the programme on air. Paused players, hidden tabs, off-air and *Starting soon* screens are not counted. Live events watched on their own page (not on Watch TV) are not part of these figures.
+
+**No personal data:** the player uses a random number made for that tab, held only in the server's memory for a minute to avoid counting someone twice. The database stores counts per programme per minute and nothing else: no IP address, device or account.
+
 ## Deploying this release
-**Back up the database first** (cPanel deployment guide, Part B step 0), then upload and restart as usual. On start the app applies migration `0010`: it converts the older tables to the modern MySQL table type (InnoDB) and to full Unicode (utf8mb4), so text such as arrows, accents and emoji is stored correctly from now on. Text that was already saved as `?` stays as `?`. On a small database this takes seconds. If the site does not come back, follow *Roll back* in Part B and send `stderr.log`.
+**Back up the database first** (cPanel deployment guide, Part B step 0), then upload and restart as usual. On start the app applies migration `0012` (a new `channel_viewing` table for audience figures; nothing else changes) and, on older installs, migration `0010`: it converts the older tables to the modern MySQL table type (InnoDB) and to full Unicode (utf8mb4), so text such as arrows, accents and emoji is stored correctly from now on. Text that was already saved as `?` stays as `?`. On a small database this takes seconds. If the site does not come back, follow *Roll back* in Part B and send `stderr.log`.

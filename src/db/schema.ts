@@ -19,6 +19,7 @@ import {
   datetime,
   index,
   uniqueIndex,
+  primaryKey,
   customType,
 } from 'drizzle-orm/mysql-core'
 
@@ -384,6 +385,23 @@ export const channelFallbackItems = mysqlTable(
     position: int('position').notNull().default(0),
   },
   (t) => [index('channel_fallback_pos_idx').on(t.channelId, t.position)],
+)
+
+/**
+ * Channel audience (FR-14.12): how many viewers were watching each item, minute by minute. Counts only: no
+ * viewer id, IP or device is stored. A viewer is counted once per minute, against the item on air then.
+ */
+export const channelViewing = mysqlTable(
+  'channel_viewing',
+  {
+    minute: datetime('minute', { mode: 'date' }).notNull(),
+    // The channel's key for the item on air (e.g. "slot:<id>", "live:<id>"), so one airing groups together.
+    itemKey: varchar('item_key', { length: 80 }).notNull(),
+    title: varchar('title', { length: 300 }),
+    state: varchar('state', { length: 16 }).notNull(),
+    viewers: int('viewers').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.minute, t.itemKey] })],
 )
 
 export type Channel = typeof channels.$inferSelect

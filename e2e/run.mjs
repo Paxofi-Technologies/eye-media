@@ -370,6 +370,20 @@ await a.waitForLoadState('networkidle')
 await a.goto(BASE + `/admin/channel?date=${D2}`)
 check('a withdrawn video is flagged in the schedule', (await a.getByTestId('channel-warnings').innerText()).includes('Not approved'))
 
+// channel audience (FR-14.12): the player's beats are checked; the page shows counts only
+const anonCtx = await browser.newContext()
+const chNow = await (await anonCtx.request.get(BASE + '/api/channel/now')).json()
+const beat = (data, origin = BASE) => anonCtx.request.post(BASE + '/api/channel/beat', { headers: { origin }, data })
+check('a viewing beat from another site is refused', (await beat({ sid: 'e2e-tab-000001', key: chNow.key }, 'https://example.org')).status() === 403)
+check('a viewing beat for an item not on air is refused', (await beat({ sid: 'e2e-tab-000001', key: 'slot:not-on-air' })).status() === 409)
+check('a malformed viewing beat is refused', (await beat({ sid: 'x', key: chNow.key })).status() === 400)
+if (['program', 'fallback', 'live'].includes(chNow.state)) {
+  check('a viewing beat for the item on air is accepted', (await beat({ sid: 'e2e-tab-000001', key: chNow.key })).status() === 204)
+}
+await a.goto(BASE + '/admin/audience')
+check('channel audience page opens', await a.getByRole('heading', { name: 'Channel audience' }).isVisible())
+await a.screenshot({ path: `${OUT}/12c-admin-audience.png`, fullPage: true })
+
 // live events on Mux: schedule → stream created → key → go live → public → simulcast → encoder stops → replay
 const EVENT = `E2E live event ${RUN}`
 await a.goto(BASE + '/admin/live')
