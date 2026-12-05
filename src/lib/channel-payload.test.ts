@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { buildPublicNow, clockSkewMs, guideEntries, positionSeconds, tokenTtlSeconds, type PayloadDeps } from './channel-payload'
+import {
+  buildPublicNow,
+  clockSkewMs,
+  guideEntries,
+  mergeGuide,
+  nowMarkerIndex,
+  positionSeconds,
+  tokenTtlSeconds,
+  type GuideEntry,
+  type PayloadDeps,
+} from './channel-payload'
 import type { ChannelNow, EventLite, VideoLite } from './channel-core'
 
 const T = new Date('2026-12-10T10:00:00Z')
@@ -113,5 +123,38 @@ describe('guideEntries', () => {
       ['4', 'Eye TV selection', true],
     ])
     expect(g[2]).toMatchObject({ kind: 'live_event', liveEventId: 'e1', eventStatus: 'scheduled' })
+  })
+})
+
+describe('mergeGuide', () => {
+  const H = 3_600_000
+  const prog = (id: string, h: number, over: Partial<GuideEntry> = {}): GuideEntry => ({
+    id, kind: 'video', title: id, startsAt: T.getTime() + h * H, endsAt: T.getTime() + (h + 1) * H, replaced: false, liveEventId: null, eventStatus: null, ...over,
+  })
+  const onAirEvent = prog('slot-ev', 2, { kind: 'live_event', liveEventId: 'ev1', eventStatus: 'scheduled', title: 'Assembly' })
+  const otherCityEvent = prog('slot-ev2', 4, { kind: 'live_event', liveEventId: 'ev2', eventStatus: 'scheduled', title: 'Abuja feed' })
+
+  it('merges by time and shows a channel live event once, as the event row', () => {
+    const items = mergeGuide([prog('p0', 0), onAirEvent, prog('p3', 3)], [{ id: 'ev1', startsAt: new Date(T.getTime() + 2 * H) }, { id: 'ev9', startsAt: new Date(T.getTime() + H) }], null)
+    expect(items.map((i) => (i.type === 'event' ? `ev:${i.eventId}:${i.onChannel}` : `p:${i.entry.id}`))).toEqual(['p:p0', 'ev:ev9:false', 'ev:ev1:true', 'p:p3'])
+  })
+
+  it('with a city: only that city\'s live events', () => {
+    const items = mergeGuide([prog('p0', 0), onAirEvent, otherCityEvent], [{ id: 'ev1', startsAt: new Date(T.getTime() + 2 * H) }], 'Lagos')
+    expect(items.map((i) => (i.type === 'event' ? i.eventId : i.entry.id))).toEqual(['ev1'])
+  })
+
+  it('keeps a channel live event whose event row is not in the day list (e.g. it started the day before)', () => {
+    const items = mergeGuide([otherCityEvent], [], null)
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ type: 'programme' })
+  })
+
+  it('places the now marker', () => {
+    const items = [{ at: 1 }, { at: 5 }, { at: 9 }]
+    expect(nowMarkerIndex(items, 6, true)).toBe(2)
+    expect(nowMarkerIndex(items, 0, true)).toBe(0)
+    expect(nowMarkerIndex(items, 10, true)).toBe(3)
+    expect(nowMarkerIndex(items, 6, false)).toBeNull()
   })
 })

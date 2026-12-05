@@ -53,7 +53,7 @@ await p.screenshot({ path: `${OUT}/02-live-desktop.png`, fullPage: true })
 
 await p.goto(BASE + '/tv/schedule')
 check('schedule has date strip with today', await p.locator('.date-strip a[aria-current="date"]').getByText('TODAY').isVisible())
-check('schedule lists live now', await p.locator('.schedule-group-title', { hasText: 'Live now' }).isVisible())
+check('TV guide lists the live broadcast as live', await p.locator('.schedule-row.phase-live').first().isVisible())
 await p.screenshot({ path: `${OUT}/02b-schedule-desktop.png`, fullPage: true })
 await p.goto(BASE + '/tv/schedule?city=Abuja&date=2026-02-30')
 check('schedule ignores invalid dates and filters by city', (await p.locator('.schedule-row').count()) <= 1)
