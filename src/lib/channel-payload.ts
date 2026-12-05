@@ -1,0 +1,125 @@
+/**
+ * The public "what is on now" answer for the channel player (FR-14.6, FR-14.14). Pure: the server wrapper in
+ * channel-public.ts loads the data and signs the tokens. The answer is the same for every viewer, so it can be
+ * cached; the player works out its own position from `startedAt` and the clock, never from a per-request offset.
+ */
+import type { ChannelNow, EventLite, NextInfo, VideoLite } from './channel-core'
+
+export type PublicPlayback =
+  | { kind: 'mux'; playbackId: string; token: string | null; live: boolean }
+  | { kind: 'none'; reason: 'missing' }
+
+export type PublicNext = { kind: 'video' | 'live_event'; title: string; startsAt: number }
+
+export type PublicNow = {
+  /** Server clock when this was built (ms). The client uses it to correct for a wrong device clock. */
+  serverTime: number
+  /** Ask again at or after this instant (ms). */
+  validUntil: number
+  state: 'program' | 'live' | 'starting_soon' | 'fallback' | 'off_air'
+  /** Stable id of what is playing (slot, live event or fallback video) so the client can tell when it changed. */
+  key: string
+  title: string | null
+  /** When the current item began (ms); the viewer's position is serverNow - startedAt. */
+  startedAt: number | null
+  /** When it ends (ms), null if unknown (live, or no fallback). */
+  endsAt: number | null
+  playback: PublicPlayback | null
+  next: PublicNext | null
+  startingSoonAt: number | null
+  offAir: { nextOnAirAt: number | null; message: string | null } | null
+  fallbackReason: 'gap' | 'unavailable' | 'event_not_live' | null
+}
+
+export type PayloadDeps = {
+  now: Date
+  videos: Map<string, VideoLite>
+  events: Map<string, EventLite>
+  /** Signs a viewing token for a private Mux playback id; returns null when signing is not configured. */
+  signVideo: (privatePlaybackId: string, ttlSeconds: number) => string | null
+  /** Public playback id of a live event that is on air (null if it has none). */
+  livePlaybackId: (eventId: string) => string | null
+}
+
+/** A token must outlive the item it is for, with room for a late client; but never be reusable for long. */
+export const TOKEN_MARGIN_SECONDS = 10 * 60
+export const MIN_TOKEN_SECONDS = 15 * 60
+
+export function tokenTtlSeconds(now: Date, endsAt: Date | null): number {
+  const remaining = endsAt ? Math.max(0, Math.ceil((endsAt.getTime() - now.getTime()) / 1000)) : 0
+  return Math.max(MIN_TOKEN_SECONDS, remaining + TOKEN_MARGIN_SECONDS)
+}
+
+function nextOf(n: NextInfo | null, deps: PayloadDeps): PublicNext | null {
+  if (!n) return null
+  const title = n.kind === 'video' ? deps.videos.get(n.videoId ?? '')?.title : deps.events.get(n.liveEventId ?? '')?.title
+  return { kind: n.kind, title: title ?? (n.kind === 'video' ? 'Programme' : 'Live event'), startsAt: n.startsAt.getTime() }
+}
+
+function videoPlayback(videoId: string, endsAt: Date | null, deps: PayloadDeps): PublicPlayback {
+  const v = deps.videos.get(videoId)
+  if (!v?.muxPrivatePlaybackId) return { kind: 'none', reason: 'missing' }
+  const token = deps.signVideo(v.muxPrivatePlaybackId, tokenTtlSeconds(deps.now, endsAt))
+  return token ? { kind: 'mux', playbackId: v.muxPrivatePlaybackId, token, live: false } : { kind: 'none', reason: 'missing' }
+}
+
+export function buildPublicNow(n: ChannelNow, deps: PayloadDeps): PublicNow {
+  const t = deps.now.getTime()
+  const base = {
+    serverTime: t,
+    validUntil: n.validUntil.getTime(),
+    next: nextOf(n.next, deps),
+    startingSoonAt: null as number | null,
+    offAir: null as PublicNow['offAir'],
+    fallbackReason: null as PublicNow['fallbackReason'],
+  }
+
+  switch (n.state) {
+    case 'program': {
+      const v = deps.videos.get(n.videoId)
+      return { ...base, state: 'program', key: `slot:${n.slotId}`, title: v?.title ?? null, startedAt: n.startsAt.getTime(), endsAt: n.endsAt.getTime(), playback: videoPlayback(n.videoId, n.endsAt, deps) }
+    }
+    case 'live': {
+      const ev = deps.events.get(n.liveEventId)
+      const id = deps.livePlaybackId(n.liveEventId)
+      return {
+        ...base,
+        state: 'live',
+        key: `live:${n.liveEventId}`,
+        title: ev?.title ?? null,
+        startedAt: null,
+        endsAt: n.endsAt?.getTime() ?? null,
+        playback: id ? { kind: 'mux', playbackId: id, token: null, live: true } : { kind: 'none', reason: 'missing' },
+      }
+    }
+    case 'starting_soon': {
+      const ev = deps.events.get(n.liveEventId)
+      return { ...base, state: 'starting_soon', key: `soon:${n.liveEventId}`, title: ev?.title ?? null, startedAt: null, endsAt: null, playback: null, startingSoonAt: n.startsAt.getTime() }
+    }
+    case 'fallback': {
+      const v = n.videoId ? deps.videos.get(n.videoId) : null
+      return {
+        ...base,
+        state: 'fallback',
+        key: n.videoId ? `fb:${n.videoId}:${n.endsAt?.getTime() ?? 0}` : 'fb:none',
+        title: v?.title ?? null,
+        startedAt: n.videoId && n.endsAt ? n.endsAt.getTime() - (v?.durationSeconds ?? 0) * 1000 : null,
+        endsAt: n.endsAt?.getTime() ?? null,
+        playback: n.videoId ? videoPlayback(n.videoId, n.endsAt, deps) : null,
+        fallbackReason: n.reason,
+      }
+    }
+    case 'off_air':
+      return { ...base, state: 'off_air', key: 'off', title: null, startedAt: null, endsAt: null, playback: null, offAir: { nextOnAirAt: n.nextOnAirAt?.getTime() ?? null, message: n.message } }
+  }
+}
+
+/** Seconds into the current item a viewer should be at, given the server-corrected clock. */
+export function positionSeconds(startedAt: number | null, correctedNowMs: number): number {
+  return startedAt == null ? 0 : Math.max(0, (correctedNowMs - startedAt) / 1000)
+}
+
+/** Clock correction: server time minus the device time at the moment the answer arrived. */
+export function clockSkewMs(serverTime: number, deviceNowAtReceive: number, roundTripMs = 0): number {
+  return serverTime + roundTripMs / 2 - deviceNowAtReceive
+}
