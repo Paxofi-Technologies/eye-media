@@ -54,6 +54,16 @@ export function ReviewForm({ videoId, canPublish, publishHint }: { videoId: stri
         >
           ✓ Approve &amp; publish
         </button>
+        <button
+          className="btn btn-ghost"
+          type="submit"
+          name="decision"
+          value="approved_channel"
+          disabled={pending || !allChecked || !canPublish}
+          title="Cleared for the Eye TV channel only; it is not added to the public archive"
+        >
+          ✓ Approve for channel only
+        </button>
         <button className="btn btn-flag" type="submit" name="decision" value="flagged" disabled={pending}>
           ⚑ Flag for senior review
         </button>

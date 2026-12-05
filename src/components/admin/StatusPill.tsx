@@ -4,6 +4,7 @@ const LABELS: Record<VideoStatus, string> = {
   draft: 'Draft',
   pending: 'Pending',
   flagged: 'Flagged',
+  approved: 'Approved (channel only)',
   published: 'Published',
   rejected: 'Rejected',
   unpublished: 'Unpublished',

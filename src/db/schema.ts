@@ -6,6 +6,7 @@
  *  - all datetimes are stored in UTC (the connection is opened with timezone 'Z').
  */
 import { randomUUID } from 'node:crypto'
+import { RIGHTS_BASES } from '../lib/rights'
 import {
   mysqlTable,
   mysqlEnum,
@@ -83,7 +84,11 @@ export const videoCategories = mysqlTable('video_categories', {
 export const VIDEO_PROVIDERS = ['youtube', 'upload', 'mux'] as const
 export const MEDIA_STATUSES = ['ready', 'processing', 'errored'] as const
 
-export const VIDEO_STATUSES = ['draft', 'pending', 'flagged', 'published', 'rejected', 'unpublished'] as const
+// 'approved' = reviewed and cleared for the Eye TV channel but NOT public (not in the archive): channel only.
+export const VIDEO_STATUSES = ['draft', 'pending', 'flagged', 'approved', 'published', 'rejected', 'unpublished'] as const
+
+// Broadcast clearance: why Eye Media may air a video on the channel (and repeat it).
+export { RIGHTS_BASES, type RightsBasis } from '../lib/rights'
 
 export const videos = mysqlTable(
   'videos',
@@ -107,6 +112,10 @@ export const videos = mysqlTable(
     mediaStatus: mysqlEnum('media_status', MEDIA_STATUSES).notNull().default('ready'),
     // The EyeReport item this video was handed over from (source = 'eye_report'); makes the hand-off idempotent.
     externalRef: varchar('external_ref', { length: 100 }),
+    // Broadcast clearance for the channel (null basis = not cleared). Valid until the date, or without end if null.
+    rightsBasis: mysqlEnum('rights_basis', RIGHTS_BASES),
+    rightsValidUntil: ts('rights_valid_until'),
+    rightsNotes: varchar('rights_notes', { length: 500 }),
     thumbnailUrl: varchar('thumbnail_url', { length: 500 }),
     durationSeconds: int('duration_seconds'),
     location: varchar('location', { length: 160 }),
@@ -140,7 +149,7 @@ export const moderationReviews = mysqlTable(
       .notNull()
       .references(() => videos.id, { onDelete: 'cascade' }),
     reviewerId: ref('reviewer_id').references(() => users.id, { onDelete: 'set null' }),
-    decision: mysqlEnum('decision', ['approved', 'rejected', 'flagged', 'note']).notNull(),
+    decision: mysqlEnum('decision', ['approved', 'approved_channel', 'rejected', 'flagged', 'note']).notNull(),
     notes: text('notes'),
     checklist: jsonText<Record<string, boolean>>('checklist').notNull().$defaultFn(() => ({})),
     createdAt: ts('created_at').notNull().$defaultFn(now),
@@ -265,7 +274,7 @@ export const muxEvents = mysqlTable(
 )
 
 /** Outbox of decisions to report back to EyeReport; delivered with retries so a temporary outage loses nothing. */
-export const EYE_REPORT_EVENTS = ['published', 'rejected', 'unpublished'] as const
+export const EYE_REPORT_EVENTS = ['approved', 'published', 'rejected', 'unpublished'] as const
 export type EyeReportEventType = (typeof EYE_REPORT_EVENTS)[number]
 export const eyeReportEvents = mysqlTable(
   'eye_report_events',
@@ -314,3 +323,68 @@ export type MediaUpload = typeof mediaUploads.$inferSelect
 export type MediaStatus = (typeof MEDIA_STATUSES)[number]
 export type VideoProvider = (typeof VIDEO_PROVIDERS)[number]
 export type LiveEventStatus = (typeof LIVE_EVENT_STATUSES)[number]
+
+/* ------------------------------------------------------------------ */
+/* Eye TV linear channel (CR-001)                                       */
+/* ------------------------------------------------------------------ */
+
+/** One row today (slug 'eye-tv'); the id on every slot lets more channels be added later. */
+export const channels = mysqlTable(
+  'channels',
+  {
+    id: id(),
+    slug: varchar('slug', { length: 40 }).notNull(),
+    name: varchar('name', { length: 80 }).notNull(),
+    // Daily on-air window in Lagos time, "HH:MM". End may be "24:00"; an end before the start wraps past midnight.
+    onAirStart: varchar('on_air_start', { length: 5 }).notNull().default('07:00'),
+    onAirEnd: varchar('on_air_end', { length: 5 }).notNull().default('23:00'),
+    // How long a live-event slot shows "Starting soon" before falling back if the event is not live.
+    startingSoonMinutes: int('starting_soon_minutes').notNull().default(10),
+    offAirMessage: varchar('off_air_message', { length: 300 }),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex('channels_slug_idx').on(t.slug)],
+)
+
+export const CHANNEL_SLOT_KINDS = ['video', 'live_event'] as const
+
+/** One item on the channel timeline. Times are UTC. Slots never overlap (checked when written). */
+export const channelSlots = mysqlTable(
+  'channel_slots',
+  {
+    id: id(),
+    channelId: ref('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', CHANNEL_SLOT_KINDS).notNull(),
+    videoId: ref('video_id').references(() => videos.id, { onDelete: 'cascade' }),
+    liveEventId: ref('live_event_id').references(() => liveEvents.id, { onDelete: 'cascade' }),
+    startsAt: ts('starts_at').notNull(),
+    endsAt: ts('ends_at').notNull(),
+    // Pinned = fixed start time (live events and items placed at an exact time); others chain after the previous item.
+    pinned: boolean('pinned').notNull().default(false),
+    createdBy: ref('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('channel_slots_range_idx').on(t.channelId, t.startsAt, t.endsAt)],
+)
+
+/** Plays, in order and in a loop, when there is a gap inside on-air hours or a video cannot play. */
+export const channelFallbackItems = mysqlTable(
+  'channel_fallback_items',
+  {
+    id: id(),
+    channelId: ref('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    videoId: ref('video_id')
+      .notNull()
+      .references(() => videos.id, { onDelete: 'cascade' }),
+    position: int('position').notNull().default(0),
+  },
+  (t) => [index('channel_fallback_pos_idx').on(t.channelId, t.position)],
+)
+
+export type Channel = typeof channels.$inferSelect
+export type ChannelSlot = typeof channelSlots.$inferSelect

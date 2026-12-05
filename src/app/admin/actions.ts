@@ -22,7 +22,7 @@ import {
 } from '@/lib/mux-ops'
 import { addSimulcastTarget, getLiveStream, removeSimulcastTarget, resetStreamKey } from '@/lib/mux'
 import { queueEyeReportEvent } from '@/lib/eye-report-callback'
-import { canEditVideo } from '@/lib/rbac'
+import { can, canEditVideo } from '@/lib/rbac'
 import { RESERVED_SLUGS, videoSlug } from '@/lib/slug'
 import {
   MODERATION_CHECKLIST,
@@ -89,7 +89,9 @@ export async function moderate(_prev: ActionState, form: FormData): Promise<Acti
     return { ok: false, message: 'This item has already been moderated by someone else.' }
   }
 
-  if (decision === 'approved') {
+  // "approved" publishes (archive + channel); "approved_channel" clears it for the channel only and keeps it private.
+  const approving = decision === 'approved' || decision === 'approved_channel'
+  if (approving) {
     if (!Object.values(checklist).every(Boolean)) {
       return { ok: false, message: 'Complete every verification check before approving.' }
     }
@@ -106,19 +108,20 @@ export async function moderate(_prev: ActionState, form: FormData): Promise<Acti
       return { ok: false, message: `Could not publish the video on Mux. ${mediaErrorText(e)}` }
     }
   }
-  if (decision !== 'approved' && !notes) {
+  if (!approving && !notes) {
     return { ok: false, message: 'Add a note explaining why, for the rest of the desk.', errors: { notes: 'Required' } }
   }
 
   const now = new Date()
-  const nextStatus = decision === 'approved' ? 'published' : decision === 'rejected' ? 'rejected' : 'flagged'
+  const nextStatus =
+    decision === 'approved' ? 'published' : decision === 'approved_channel' ? 'approved' : decision === 'rejected' ? 'rejected' : 'flagged'
   const applied = await db.transaction(async (tx) => {
     // Guard against two editors deciding at once: only update if still in the queue.
     const [result] = await tx
       .update(schema.videos)
       .set({
         status: nextStatus,
-        verified: decision === 'approved' ? true : video.verified,
+        verified: approving ? true : video.verified,
         publishedAt: decision === 'approved' ? (video.publishedAt ?? now) : video.publishedAt,
         muxPublicPlaybackId: decision === 'approved' ? publicId : video.muxPublicPlaybackId,
         updatedAt: now,
@@ -137,7 +140,9 @@ export async function moderate(_prev: ActionState, form: FormData): Promise<Acti
   await recordAudit(user, `moderation.${decision}`, { type: 'video', id: video.id, label: video.title }, notes)
   revalidatePath('/admin', 'layout')
   if (decision === 'approved') revalidatePublic()
-  if (decision === 'approved' || decision === 'rejected') await queueEyeReportEvent(video.id, decision === 'approved' ? 'published' : 'rejected')
+  if (decision !== 'flagged') {
+    await queueEyeReportEvent(video.id, decision === 'approved' ? 'published' : decision === 'approved_channel' ? 'approved' : 'rejected')
+  }
   redirect('/admin')
 }
 
@@ -201,6 +206,9 @@ export async function saveVideo(_prev: ActionState, form: FormData): Promise<Act
     featured: d.featured,
     editorsPick: d.editorsPick,
     sensitive: d.sensitive,
+    rightsBasis: d.rightsBasis,
+    rightsValidUntil: d.rightsValidUntil,
+    rightsNotes: d.rightsNotes,
     updatedAt: new Date(),
   }
 
@@ -208,6 +216,12 @@ export async function saveVideo(_prev: ActionState, form: FormData): Promise<Act
   if (id && !existing) return { ok: false, message: 'This video no longer exists.' }
   if (existing && !canEditVideo(user, existing)) return denied()
   // Reporters cannot promote their own work: editors decide what is featured, verified or an editor's pick.
+  // Broadcast clearance is signed off by whoever schedules the channel, never by the reporter.
+  if (!can(user.role, 'channel.manage')) {
+    values.rightsBasis = existing?.rightsBasis ?? null
+    values.rightsValidUntil = existing?.rightsValidUntil ?? null
+    values.rightsNotes = existing?.rightsNotes ?? null
+  }
   if (user.role === 'reporter') {
     values.featured = existing?.featured ?? false
     values.editorsPick = existing?.editorsPick ?? false
@@ -287,7 +301,7 @@ export async function changeVideoStatus(form: FormData): Promise<void> {
   const parsed = videoStatusChangeSchema.safeParse({ id: form.get('id'), status: form.get('status') })
   if (!parsed.success) throw new Error('Invalid request')
   const { id, status } = parsed.data
-  const needs = status === 'published' || status === 'unpublished' ? 'video.publish' : 'video.edit'
+  const needs = status === 'published' || status === 'unpublished' || status === 'approved' ? 'video.publish' : 'video.edit'
   const user = await authorize(needs)
 
   const [video] = await db.select().from(schema.videos).where(eq(schema.videos.id, id)).limit(1)
@@ -299,7 +313,7 @@ export async function changeVideoStatus(form: FormData): Promise<void> {
     if (!mine || !allowed) redirect(`/admin/videos?error=${encodeURIComponent('You can only send your own drafts for review.')}`)
   }
 
-  if (status === 'published') {
+  if (status === 'published' || status === 'approved') {
     const blocker = publishBlocker(video)
     if (blocker) redirect(`/admin/videos/${id}?error=${encodeURIComponent(blocker)}`)
   }
@@ -333,7 +347,7 @@ export async function changeVideoStatus(form: FormData): Promise<void> {
   const action =
     status === 'published' ? 'video.published' : status === 'unpublished' ? 'video.unpublished' : 'video.status_changed'
   await recordAudit(user, action, { type: 'video', id, label: video.title }, `${video.status} → ${status}`)
-  if (status === 'published' || status === 'unpublished') await queueEyeReportEvent(id, status)
+  if (status === 'published' || status === 'unpublished' || status === 'approved') await queueEyeReportEvent(id, status)
   revalidatePath('/admin', 'layout')
   revalidatePublic()
   redirect(`/admin/videos/${id}`)

@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   'schedule.manage',
   'audit.view',
   'users.manage',
+  'channel.manage',
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -27,10 +28,11 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'video.publish',
     'live.manage',
     'schedule.manage',
+    'channel.manage',
     'audit.view',
   ],
   moderator: ['queue.view', 'queue.moderate', 'video.view'],
-  media_manager: ['video.view', 'video.edit', 'live.manage', 'schedule.manage'],
+  media_manager: ['video.view', 'video.edit', 'live.manage', 'schedule.manage', 'channel.manage'],
   // Reporters (Eye Media staff in the field) create and edit their own drafts and send them for review.
   reporter: ['video.view', 'video.edit'],
 }
