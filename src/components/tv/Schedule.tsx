@@ -48,7 +48,7 @@ export function SchedulePanel({ heading, slots, now }: { heading: string; slots:
       )}
       <div className="panel-foot">
         <Link className="see-all" href="/tv/schedule">
-          Full schedule →
+          TV guide →
         </Link>
       </div>
     </section>

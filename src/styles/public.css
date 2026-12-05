@@ -27,7 +27,7 @@ nav.primary a:hover { color: var(--fg); }
 @keyframes scroll-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 /* ---------- sections ---------- */
-.section-pad { padding: 52px 0; }
+.section-pad { padding-top: 52px; padding-bottom: 52px; }
 .section-pad.tight-top { padding-top: 0; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; border-bottom: 1px solid var(--border); padding-bottom: 14px; gap: 16px; flex-wrap: wrap; }
 .section-head h1, .section-head h2 { font-weight: 800; font-size: 1.4rem; margin: 0; }
@@ -81,7 +81,7 @@ a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; te
 .cat-tile .name { font-weight: 700; font-size: 1.02rem; }
 
 /* ---------- hero ---------- */
-.hero { padding: 36px 0 0; }
+.hero { padding-top: 36px; }
 .hero-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 30px; align-items: start; }
 .hero-copy { margin-top: 18px; }
 .hero-copy .meta-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
@@ -291,4 +291,26 @@ html, body { overflow-x: clip; }
 .guide-now::after { content: ''; flex: 1; height: 2px; background: var(--bright-red); }
 @media (max-width: 560px) {
   .schedule-programme .programme-tile { display: none; }
+}
+
+/* ---------- Watch TV in the menu, "on now" on the home page ---------- */
+nav.primary a.nav-watch { color: var(--fg); display: inline-flex; align-items: center; gap: 7px; }
+.nav-watch-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bright-red); box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.18); }
+.on-now { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--bright-red); background: var(--surface-raised); text-decoration: none; color: inherit; }
+.on-now:hover .on-now-cta { text-decoration: underline; }
+.on-now-tag { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; color: var(--bright-red); }
+.on-now-title { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.on-now-detail, .on-now-next { font-size: 0.82rem; color: var(--fg-mid); }
+.on-now-cta { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--bright-red); white-space: nowrap; }
+@media (max-width: 560px) {
+  .on-now-next { flex-basis: 100%; }
+  .on-now-cta { margin-left: 0; }
+}
+.on-now-wrap + .hero { padding-top: 20px; }
+/* Phones: the logo already links home, so the menu drops "Home" and tightens to fit five items' worth of width. */
+@media (max-width: 560px) {
+  nav.primary { gap: 0; }
+  nav.primary a.nav-home { display: none; }
+  nav.primary a { padding: 9px 7px; font-size: 0.84rem; }
+  nav.primary a[aria-current='page']::after { left: 7px; right: 7px; }
 }
