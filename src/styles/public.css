@@ -155,7 +155,7 @@ footer.site .fdots { position: absolute; inset: 0; opacity: 0.05; background-ima
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .hero-grid, .video-layout, .archive-layout, .grid-feature { grid-template-columns: 1fr; }
+  .hero-grid, .video-layout, .archive-layout, .grid-feature { grid-template-columns: minmax(0, 1fr); }
   .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .cat-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
@@ -166,12 +166,12 @@ footer.site .fdots { position: absolute; inset: 0; opacity: 0.05; background-ima
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; }
   .header-row { padding: 12px 16px; }
-  .grid-3, .grid-4 { grid-template-columns: 1fr; }
-  .cat-grid { grid-template-columns: 1fr 1fr; }
+  .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-feature .side-list a.card { grid-template-columns: 112px 1fr; }
   .search-pill span { display: none; }
   .hero-copy h1 { font-size: 1.35rem; }
-  .footer-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: minmax(0, 1fr); }
   .form-card { padding: 18px; }
 }
 
@@ -235,3 +235,10 @@ footer.site .fdots { position: absolute; inset: 0; opacity: 0.05; background-ima
   .date-strip .d { font-size: 1.2rem; }
   .date-arrow { padding: 0 6px; }
 }
+
+/* ---------- mobile overflow guards ---------- */
+/* Grid/flex children default to min-width:auto, so one unbroken string (a long title, URL or
+   pasted text) stretches the whole column and the page past the screen. Let them shrink and wrap. */
+.hero-grid > *, .video-layout > *, .archive-layout > *, .grid-feature > *, .grid-3 > *, .grid-4 > *, .side-list > * { min-width: 0; }
+.hero-copy h1, .hero-copy p, .card, .card h3, .card p { overflow-wrap: anywhere; }
+html, body { overflow-x: clip; }
