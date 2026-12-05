@@ -27,7 +27,7 @@ rmSync(path.join(server, '.env'), { force: true })
 // CLI scripts bundled to plain CommonJS so they run with the server's Node without tsx.
 // Native / heavy packages resolve from the standalone node_modules at runtime.
 mkdirSync(path.join(server, 'scripts'), { recursive: true })
-for (const name of ['migrate', 'create-user', 'seed']) {
+for (const name of ['migrate', 'create-user', 'seed', 'db-check']) {
   await build({
     entryPoints: [path.join(root, 'scripts', `${name}.ts`)],
     outfile: path.join(server, 'scripts', `${name}.cjs`),
@@ -57,6 +57,7 @@ writeFileSync(
       // Shown under "Run JS script" in cPanel → Setup Node.js App (no SSH needed).
       scripts: {
         'eyetv:migrate': 'node server/scripts/migrate.cjs',
+        'eyetv:db-check': 'node server/scripts/db-check.cjs',
         'eyetv:create-admin': 'node server/scripts/create-user.cjs --role admin',
         'eyetv:demo-content': 'node server/scripts/seed.cjs --demo-content',
         'eyetv:remove-demo': 'node server/scripts/seed.cjs --remove-demo',

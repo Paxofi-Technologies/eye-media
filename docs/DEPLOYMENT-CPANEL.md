@@ -68,6 +68,7 @@ Also in Cloudflare, for this subdomain:
 | `IP_HASH_SECRET` | a long random string (40+ characters, e.g. from a password generator) |
 | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY_ID`, `MUX_SIGNING_KEY_PRIVATE`, `MUX_WEBHOOK_SECRET` | From your Mux dashboard: follow **docs/MUX-SETUP.md** (Eye-TV-Mux-Setup-Guide.pdf). Without them video upload and live streaming are switched off. |
 | `EYE_REPORT_WEBHOOK_SECRET` | Shared secret with the EyeReport platform: **64 random letters and numbers** (e.g. `openssl rand -hex 32`, minimum 40), different for staging and production. Needed for the EyeReport hand-off. See docs/EYE-REPORT-INTEGRATION.md. |
+| `DB_POOL_SIZE` | Optional, default `5`. Database connections each app process may hold. Shared hosts limit connections per account: keep *(app processes × DB_POOL_SIZE) + 3* below that limit. `eyetv:db-check` shows the limit. |
 | `EYE_REPORT_CALLBACK_URL` | The https address on EyeReport where Eye TV reports publish/reject decisions (given by the EyeReport team). Optional until EyeReport is ready. |
 
 4. Click **Create**. **Do not** click “Run NPM Install”: the release already contains everything it needs.
@@ -127,6 +128,15 @@ You'll receive **`eye-tv-release.zip`** from the developer. Every passing build 
 3. Point an uptime monitor (e.g. UptimeRobot, free) at `https://<production domain>/api/health`.
 4. In cPanel **Backup**, confirm daily backups include the production database.
 
+## Database check
+
+*Setup Node.js App* → **Run JS script** → **`eyetv:db-check`**. It changes nothing and reports:
+- whether every table is InnoDB / utf8mb4,
+- which foreign keys are missing, and rows that point at something deleted (for example a review of a video that no longer exists),
+- how many database connections the account has open and the limit.
+
+`No problems found.` is the goal. Otherwise send the output to the developer. Run it after a deployment that changes the database, and when you see *Too many connections*.
+
 ## Troubleshooting
 
 | What you see | Cause | Fix |
@@ -139,6 +149,7 @@ You'll receive **`eye-tv-release.zip`** from the developer. Every passing build 
 | Pages show but buttons/forms don't react | Cloudflare **Rocket Loader** is on | Turn it off (**A1b**) |
 | No “Drag & drop or click to upload” box, or “not set up on this server yet” | Mux variables missing | Follow MUX-SETUP.md, then **Restart** |
 | **503** after an upload, and `stderr.log` says **database setup failed … already exists** | A database update stopped halfway on an earlier start | Do not drop tables. Send `stderr.log` and a phpMyAdmin export to the developer |
+| Pages fail and `stderr.log` says **ER_CON_COUNT_ERROR / Too many connections** | The account reached the host's database connection limit (often during restarts, or with several app processes) | Run **`eyetv:db-check`** to see the limit. Set `DB_POOL_SIZE` lower (e.g. `3`), **Restart**. If it persists, ask the host to raise `max_user_connections` |
 | Links contain `//` | Old release with a trailing slash in `SITE_URL` | Remove the trailing slash, or upload the latest release |
 
 Every *Run JS script* command and the app itself print the real database error (with a code such as

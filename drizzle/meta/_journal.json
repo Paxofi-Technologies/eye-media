@@ -78,6 +78,13 @@
       "when": 1796463274785,
       "tag": "0010_legacy-tables-innodb-utf8mb4",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1796506573916,
+      "tag": "0011_restore-foreign-keys",
+      "breakpoints": true
     }
   ]
 }
