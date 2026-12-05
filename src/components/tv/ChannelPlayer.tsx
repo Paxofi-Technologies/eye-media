@@ -176,6 +176,17 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
         )}
       </Card>
     )
+  } else if (!playable && data.state === 'live' && data.liveEventId) {
+    // The broadcast is on but has no stream the channel player can use (e.g. a YouTube-hosted event): send viewers to its page.
+    screen = (
+      <Card kicker="Live now" title={data.title ?? 'Live coverage'}>
+        <p>
+          <a className="btn btn-primary" href={`/tv/live/${data.liveEventId}`}>
+            Watch the live broadcast →
+          </a>
+        </p>
+      </Card>
+    )
   } else if (!playable) {
     screen = <Card kicker="Eye TV" title="We will be right back." />
   } else if (!started) {
@@ -258,7 +269,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
       <div className="player channel-player">{screen}</div>
 
       <div className="channel-bar">
-        {data && (data.state === 'program' || data.state === 'live' || data.state === 'fallback') ? (
+        {data && (data.state === 'live' || ((data.state === 'program' || data.state === 'fallback') && playable)) ? (
           <div className="channel-now">
             <div className="channel-kicker">
               {data.state === 'live' ? (

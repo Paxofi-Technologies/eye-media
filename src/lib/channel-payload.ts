@@ -29,6 +29,8 @@ export type PublicNow = {
   startingSoonAt: number | null
   offAir: { nextOnAirAt: number | null; message: string | null } | null
   fallbackReason: 'gap' | 'unavailable' | 'event_not_live' | null
+  /** The live event behind a live or starting-soon state, so the page can link to its own broadcast page. */
+  liveEventId: string | null
 }
 
 export type PayloadDeps = {
@@ -72,6 +74,7 @@ export function buildPublicNow(n: ChannelNow, deps: PayloadDeps): PublicNow {
     startingSoonAt: null as number | null,
     offAir: null as PublicNow['offAir'],
     fallbackReason: null as PublicNow['fallbackReason'],
+    liveEventId: null as string | null,
   }
 
   switch (n.state) {
@@ -86,6 +89,7 @@ export function buildPublicNow(n: ChannelNow, deps: PayloadDeps): PublicNow {
         ...base,
         state: 'live',
         key: `live:${n.liveEventId}`,
+        liveEventId: n.liveEventId,
         title: ev?.title ?? null,
         startedAt: null,
         endsAt: n.endsAt?.getTime() ?? null,
@@ -94,7 +98,7 @@ export function buildPublicNow(n: ChannelNow, deps: PayloadDeps): PublicNow {
     }
     case 'starting_soon': {
       const ev = deps.events.get(n.liveEventId)
-      return { ...base, state: 'starting_soon', key: `soon:${n.liveEventId}`, title: ev?.title ?? null, startedAt: null, endsAt: null, playback: null, startingSoonAt: n.startsAt.getTime() }
+      return { ...base, state: 'starting_soon', key: `soon:${n.liveEventId}`, liveEventId: n.liveEventId, title: ev?.title ?? null, startedAt: null, endsAt: null, playback: null, startingSoonAt: n.startsAt.getTime() }
     }
     case 'fallback': {
       const v = n.videoId ? deps.videos.get(n.videoId) : null
