@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPublicNow, clockSkewMs, positionSeconds, tokenTtlSeconds, type PayloadDeps } from './channel-payload'
+import { buildPublicNow, clockSkewMs, guideEntries, positionSeconds, tokenTtlSeconds, type PayloadDeps } from './channel-payload'
 import type { ChannelNow, EventLite, VideoLite } from './channel-core'
 
 const T = new Date('2026-12-10T10:00:00Z')
@@ -84,5 +84,34 @@ describe('timing helpers', () => {
   it('position never goes negative', () => {
     expect(positionSeconds(5_000, 1_000)).toBe(0)
     expect(positionSeconds(null, 1_000)).toBe(0)
+  })
+})
+
+describe('guideEntries', () => {
+  const s = (id: string, kind: 'video' | 'live_event', ref: string, h: number) => ({
+    id,
+    kind,
+    videoId: kind === 'video' ? ref : null,
+    liveEventId: kind === 'live_event' ? ref : null,
+    startsAt: new Date(T.getTime() + h * 3_600_000),
+    endsAt: new Date(T.getTime() + (h + 1) * 3_600_000),
+  })
+  const videos = new Map([['a', vid('a')], ['x', vid('x', { rightsBasis: null })]])
+  const events = new Map<string, EventLite>([
+    ['e1', { id: 'e1', title: 'Council', status: 'scheduled' }],
+    ['e2', { id: 'e2', title: 'Gone', status: 'cancelled' }],
+  ])
+  const ok = (v: VideoLite) => Boolean(v.rightsBasis)
+
+  it('sorts, keeps titles of playable items and hides the rest', () => {
+    const g = guideEntries([s('3', 'live_event', 'e2', 3), s('1', 'video', 'x', 1), s('0', 'video', 'a', 0), s('2', 'live_event', 'e1', 2), s('4', 'video', 'missing', 4)], videos, events, ok)
+    expect(g.map((e) => [e.id, e.title, e.replaced])).toEqual([
+      ['0', 'Title a', false],
+      ['1', 'Eye TV selection', true],
+      ['2', 'Council', false],
+      ['3', 'Eye TV selection', true],
+      ['4', 'Eye TV selection', true],
+    ])
+    expect(g[2]).toMatchObject({ kind: 'live_event', liveEventId: 'e1', eventStatus: 'scheduled' })
   })
 })

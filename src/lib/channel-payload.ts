@@ -123,3 +123,41 @@ export function positionSeconds(startedAt: number | null, correctedNowMs: number
 export function clockSkewMs(serverTime: number, deviceNowAtReceive: number, roundTripMs = 0): number {
   return serverTime + roundTripMs / 2 - deviceNowAtReceive
 }
+
+/* ---------------- Day guide (Watch page and TV guide) ---------------- */
+
+export type GuideEntry = {
+  id: string
+  kind: 'video' | 'live_event'
+  title: string
+  startsAt: number
+  endsAt: number
+  /** A scheduled programme that cannot air (not cleared, expired, removed) is shown as the station selection. */
+  replaced: boolean
+  liveEventId: string | null
+  eventStatus: EventLite['status'] | null
+}
+
+/** What the public may see of a day's schedule. Titles of items that cannot air are not shown. */
+export function guideEntries(
+  slots: { id: string; kind: 'video' | 'live_event'; videoId: string | null; liveEventId: string | null; startsAt: Date; endsAt: Date }[],
+  videos: Map<string, VideoLite>,
+  events: Map<string, EventLite>,
+  isPlayable: (v: VideoLite, at: Date) => boolean,
+): GuideEntry[] {
+  return [...slots]
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .flatMap((s): GuideEntry[] => {
+      const base = { id: s.id, startsAt: s.startsAt.getTime(), endsAt: s.endsAt.getTime() }
+      if (s.kind === 'video') {
+        const v = s.videoId ? videos.get(s.videoId) : undefined
+        const ok = Boolean(v && isPlayable(v, s.endsAt))
+        return [{ ...base, kind: 'video', title: ok ? v!.title : 'Eye TV selection', replaced: !ok, liveEventId: null, eventStatus: null }]
+      }
+      const ev = s.liveEventId ? events.get(s.liveEventId) : undefined
+      if (!ev || ev.status === 'cancelled') {
+        return [{ ...base, kind: 'video', title: 'Eye TV selection', replaced: true, liveEventId: null, eventStatus: null }]
+      }
+      return [{ ...base, kind: 'live_event', title: ev.title, replaced: false, liveEventId: ev.id, eventStatus: ev.status }]
+    })
+}
