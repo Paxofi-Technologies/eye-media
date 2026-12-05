@@ -5,10 +5,11 @@ import * as schema from './schema'
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('DATABASE_URL is not set')
 
-// Reuse the connection pool across hot reloads in development.
+// One pool per process, always: hot reloads in development, and in production any second copy of this module
+// that the bundler may create would otherwise open its own pool. Shared hosts cap connections per account,
+// so (app processes × DB_POOL_SIZE) must stay below that cap (see the deployment guide).
 const globalForDb = globalThis as unknown as { eyeDb?: ReturnType<typeof createDb> }
-const conn = globalForDb.eyeDb ?? createDb(url, Number(process.env.DB_POOL_SIZE ?? 5))
-if (process.env.NODE_ENV !== 'production') globalForDb.eyeDb = conn
+const conn = (globalForDb.eyeDb ??= createDb(url, Number(process.env.DB_POOL_SIZE ?? 5)))
 
 export const db = conn.db
 export { schema }
