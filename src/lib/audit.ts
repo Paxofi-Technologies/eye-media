@@ -12,6 +12,13 @@ export type AuditAction =
   | 'video.unpublished'
   | 'video.status_changed'
   | 'moderation.approved'
+  | 'moderation.approved_channel'
+  | 'channel.slot_added'
+  | 'channel.slot_removed'
+  | 'channel.slot_moved'
+  | 'channel.day_copied'
+  | 'channel.settings_updated'
+  | 'channel.fallback_changed'
   | 'moderation.rejected'
   | 'moderation.flagged'
   | 'live.updated'
@@ -43,6 +50,13 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   'video.unpublished': 'Unpublished',
   'video.status_changed': 'Changed status',
   'moderation.approved': 'Approved & published',
+  'moderation.approved_channel': 'Approved for the channel only',
+  'channel.slot_added': 'Added to the channel schedule',
+  'channel.slot_removed': 'Removed from the channel schedule',
+  'channel.slot_moved': 'Moved in the channel schedule',
+  'channel.day_copied': 'Copied a channel day',
+  'channel.settings_updated': 'Updated channel settings',
+  'channel.fallback_changed': 'Changed the fallback playlist',
   'moderation.rejected': 'Rejected',
   'moderation.flagged': 'Flagged for senior review',
   'live.updated': 'Updated live settings',

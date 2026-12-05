@@ -4,7 +4,9 @@ import { startTransition, useActionState } from 'react'
 import { saveVideo, type ActionState } from '@/app/admin/actions'
 import { Field } from '@/components/Field'
 import { VideoUpload } from '@/components/VideoUpload'
+import { lagosDateString } from '@/lib/channel-core'
 import { formatDuration } from '@/lib/format'
+import { RIGHTS_BASES, RIGHTS_LABELS } from '@/lib/rights'
 
 export type VideoFormValues = {
   id?: string
@@ -25,6 +27,9 @@ export type VideoFormValues = {
   featured: boolean
   editorsPick: boolean
   sensitive: boolean
+  rightsBasis?: string | null
+  rightsValidUntil?: Date | null
+  rightsNotes?: string | null
 }
 
 export function VideoForm({
@@ -32,11 +37,13 @@ export function VideoForm({
   categories,
   canEdit,
   uploadsEnabled,
+  canSetRights = false,
 }: {
   initial: VideoFormValues | null
   categories: { id: string; name: string }[]
   canEdit: boolean
   uploadsEnabled: boolean
+  canSetRights?: boolean
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveVideo, { ok: false, message: null })
   const e = state.errors ?? {}
@@ -165,6 +172,42 @@ export function VideoForm({
             </label>
           </div>
         </div>
+
+        {canSetRights ? (
+          <div className="form-panel">
+            <h2>Broadcast rights (Eye TV channel)</h2>
+            <p className="field-hint">Only videos with a valid clearance can be scheduled on the channel. You sign off that Eye Media may broadcast and repeat it.</p>
+            <div className="field-row">
+              <Field id="rightsBasis" label="Cleared because" error={e.rightsBasis}>
+                {(p) => (
+                  <select {...p} name="rightsBasis" defaultValue={v?.rightsBasis ?? ''}>
+                    <option value="">Not cleared for the channel</option>
+                    {RIGHTS_BASES.map((b) => (
+                      <option key={b} value={b}>
+                        {RIGHTS_LABELS[b]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field id="rightsValidUntil" label="Valid through (optional)" hint="Last day it may air. Blank = no end date." error={e.rightsValidUntil}>
+                {(p) => (
+                  <input
+                    {...p}
+                    type="date"
+                    name="rightsValidUntil"
+                    defaultValue={v?.rightsValidUntil ? lagosDateString(new Date(v.rightsValidUntil.getTime() - 1)) : ''}
+                  />
+                )}
+              </Field>
+            </div>
+            <Field id="rightsNotes" label="Clearance notes" hint="Licence reference, music used, number of repeats allowed…" error={e.rightsNotes}>
+              {(p) => <textarea {...p} name="rightsNotes" rows={2} maxLength={500} defaultValue={v?.rightsNotes ?? ''} />}
+            </Field>
+          </div>
+        ) : v?.rightsBasis ? (
+          <p className="field-hint">Cleared for the Eye TV channel ({RIGHTS_LABELS[v.rightsBasis as keyof typeof RIGHTS_LABELS]}).</p>
+        ) : null}
 
         {canEdit && (
           <div className="action-row" style={{ marginTop: 16 }}>

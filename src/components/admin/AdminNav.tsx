@@ -22,6 +22,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M22 8l-5 4 5 4V8z" />
     </>
   ),
+  channel: (
+    <>
+      <rect x="2" y="4" width="20" height="14" rx="2" />
+      <path d="M8 21h8M12 18v3M9 9l5 3-5 3V9z" />
+    </>
+  ),
   audit: (
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7" />

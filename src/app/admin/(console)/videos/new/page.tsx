@@ -27,7 +27,7 @@ export default async function NewVideoPage() {
       </div>
       <MuxNotice />
       <div style={{ maxWidth: 820 }}>
-        <VideoForm initial={null} categories={categories} canEdit uploadsEnabled={uploadsEnabled()} />
+        <VideoForm initial={null} categories={categories} canEdit uploadsEnabled={uploadsEnabled()} canSetRights={can(user.role, 'channel.manage')} />
       </div>
     </>
   )

@@ -74,6 +74,7 @@ export default async function EditVideoPage({
           categories={categories}
           canEdit={canEdit}
           uploadsEnabled={uploadsEnabled()}
+          canSetRights={can(user.role, 'channel.manage')}
         />
 
         <div>
@@ -104,8 +105,17 @@ export default async function EditVideoPage({
               {canPublish && v.status !== 'published' && !inQueue && (
                 <StatusButton id={v.id} status="published" label="Publish now" className="btn-approve" />
               )}
+              {canPublish && v.status !== 'approved' && v.status !== 'published' && !inQueue && (
+                <StatusButton id={v.id} status="approved" label="Approve for channel only" className="btn-ghost" />
+              )}
               {canPublish && v.status === 'published' && (
-                <StatusButton id={v.id} status="unpublished" label="Unpublish" className="btn-ghost" />
+                <>
+                  <StatusButton id={v.id} status="approved" label="Keep on channel only (remove from archive)" className="btn-ghost" />
+                  <StatusButton id={v.id} status="unpublished" label="Unpublish" className="btn-ghost" />
+                </>
+              )}
+              {canPublish && v.status === 'approved' && (
+                <StatusButton id={v.id} status="unpublished" label="Withdraw from the channel" className="btn-ghost" />
               )}
               {can(user.role, 'video.edit') && (user.role !== 'reporter' || v.reporterId === user.id) && v.status === 'pending' && (
                 <StatusButton id={v.id} status="draft" label="Move back to draft" className="btn-ghost" />

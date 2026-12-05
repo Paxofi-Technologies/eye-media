@@ -8,6 +8,7 @@ import { siteUrl } from './site'
 
 const MAX_ATTEMPTS = 12
 const EVENT_NAMES: Record<EyeReportEventType, string> = {
+  approved: 'video.approved',
   published: 'video.published',
   rejected: 'video.rejected',
   unpublished: 'video.unpublished',

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { parseDuration } from './format'
+import { lagosDateToStart } from './channel-core'
+import { RIGHTS_BASES, type RightsBasis } from './rights'
 import { SLUG_PATTERN } from './slug'
 
 const optionalText = (max: number) =>
@@ -92,6 +94,21 @@ export const videoSchema = z.object({
       ).slice(0, 20),
     ),
   reporterName: optionalText(120),
+  // Broadcast clearance for the Eye TV channel. "Valid through" is inclusive, in Lagos time; blank means no end date.
+  rightsBasis: z
+    .string()
+    .optional()
+    .default('')
+    .refine((v) => v === '' || (RIGHTS_BASES as readonly string[]).includes(v), 'Choose how the video is cleared.')
+    .transform((v) => (v === '' ? null : (v as RightsBasis))),
+  rightsValidUntil: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine((v) => v === '' || lagosDateToStart(v) !== null, 'Pick a valid date.')
+    .transform((v) => (v === '' ? null : new Date(lagosDateToStart(v)!.getTime() + 24 * 60 * 60_000))),
+  rightsNotes: optionalText(500),
   // A direct https link to a video file; Mux downloads it. Empty means "no link".
   videoUrl: z
     .string()
@@ -109,14 +126,14 @@ export const videoSchema = z.object({
 
 export const videoStatusChangeSchema = z.object({
   id: z.uuid(),
-  status: z.enum(['draft', 'pending', 'published', 'unpublished']),
+  status: z.enum(['draft', 'pending', 'approved', 'published', 'unpublished']),
 })
 
 /* ---------------- Staff: moderation ---------------- */
 
 export const moderationSchema = z.object({
   videoId: z.uuid(),
-  decision: z.enum(['approved', 'rejected', 'flagged']),
+  decision: z.enum(['approved', 'approved_channel', 'rejected', 'flagged']),
   notes: optionalText(2000),
   checklist: z.record(z.string(), z.boolean()),
 })

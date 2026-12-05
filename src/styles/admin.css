@@ -124,3 +124,4 @@ a.stat-card:hover { border-color: var(--fg-lo); }
   padding: 6px 0;
   border-bottom: 1px solid var(--border, #333);
 }
+.status-approved { background: color-mix(in srgb, var(--warning-fg) 10%, transparent); color: var(--warning-fg); border-color: color-mix(in srgb, var(--warning-fg) 35%, transparent); }
