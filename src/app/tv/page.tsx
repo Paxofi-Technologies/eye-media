@@ -2,19 +2,23 @@ import Link from 'next/link'
 import { Player } from '@/components/tv/Player'
 import { playbackForVideo } from '@/lib/playback-server'
 import { playbackForEvent } from '@/lib/playback-server'
+import { OnNowStrip } from '@/components/tv/OnNowStrip'
 import { SchedulePanel } from '@/components/tv/Schedule'
+import { getPublicNow } from '@/lib/channel-public'
 import { VerifiedBadge, VideoCard } from '@/components/tv/VideoCard'
 import { requestTime } from '@/lib/schedule'
 import { getCategoriesWithCounts, getEditorsPicks, getFeatured, getLatest, getLiveEvents, getUpcomingEvents } from '@/lib/tv'
 
 export default async function TvHome() {
   const now = requestTime()
-  const [liveEvents, featured, schedule, picks, categories] = await Promise.all([
+  const [liveEvents, featured, schedule, picks, categories, onNow] = await Promise.all([
     getLiveEvents(),
     getFeatured(),
     getUpcomingEvents(5),
     getEditorsPicks(8),
     getCategoriesWithCounts(),
+    // The home page must still render if the channel query fails.
+    getPublicNow().catch(() => null),
   ])
   const live = liveEvents[0] ?? null
   const latest = await getLatest(4, live ? undefined : featured?.id)
@@ -24,6 +28,7 @@ export default async function TvHome() {
 
   return (
     <>
+      <OnNowStrip now={onNow} />
       <div className="wrap hero">
         <div className="hero-grid">
           <div>

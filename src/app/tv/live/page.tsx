@@ -63,7 +63,7 @@ export default async function LivePage() {
           <div className="section-head">
             <h2 id="also-live-h">Also live now · {others.length + 1} streams on air</h2>
             <Link className="see-all" href="/tv/schedule">
-              Full schedule
+              TV guide
             </Link>
           </div>
           <div className="grid-3">

@@ -18,7 +18,7 @@ export default async function TvLayout({ children }: { children: React.ReactNode
         {headlines.length > 0 && (
           <div className="ticker">
             <div className="ticker-inner">
-              <span className="ticker-label">ON AIR</span>
+              <span className="ticker-label">LATEST</span>
               <div className="ticker-track">
                 {/* Rendered twice for a seamless loop; the duplicate is hidden from assistive tech. */}
                 {[0, 1].map((copy) =>
@@ -71,7 +71,9 @@ export default async function TvLayout({ children }: { children: React.ReactNode
             <div>
               <h2>Eye TV</h2>
               <ul>
-                <li><Link href="/tv/live">Live &amp; schedule</Link></li>
+                <li><Link href="/tv/channel">Watch Eye TV</Link></li>
+                <li><Link href="/tv/live">Live events</Link></li>
+                <li><Link href="/tv/schedule">TV guide</Link></li>
                 <li><Link href="/tv/archive">Archive</Link></li>
                 <li><Link href="/tv/editorial-policy">Editorial policy</Link></li>
               </ul>
