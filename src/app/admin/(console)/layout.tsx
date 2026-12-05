@@ -22,6 +22,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   ]
   if (can(user.role, 'live.manage')) items.push({ href: '/admin/live', label: 'Live & Schedule', icon: 'live' })
   if (can(user.role, 'channel.manage')) items.push({ href: '/admin/channel', label: 'Channel schedule', icon: 'channel' })
+  if (can(user.role, 'channel.manage')) items.push({ href: '/admin/audience', label: 'Channel audience', icon: 'audience' })
   if (can(user.role, 'audit.view')) items.push({ href: '/admin/audit', label: 'Audit & History', icon: 'audit' })
   if (can(user.role, 'users.manage')) items.push({ href: '/admin/users', label: 'Staff Users', icon: 'users' })
 

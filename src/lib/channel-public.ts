@@ -6,6 +6,7 @@ import { buildPublicNow, type PublicNow } from './channel-payload'
 import { isMuxId } from './playback'
 import { muxStatus } from './mux'
 import { signPlaybackToken } from './mux-security'
+import { noteOnAir } from './viewing-store'
 
 /**
  * One shared answer for every viewer, rebuilt at most once per CACHE_MS. A large audience therefore costs the
@@ -43,6 +44,7 @@ export async function getPublicNow(): Promise<PublicNow> {
   inflight ??= build(new Date(t))
     .then((value) => {
       cached = { builtAt: t, value }
+      noteOnAir(value.key, { title: value.title, state: value.state }, value.validUntil)
       return value
     })
     .finally(() => {

@@ -6,6 +6,7 @@ import type MuxPlayerElement from '@mux/mux-player'
 import type { MuxPlayerCSSProperties } from '@mux/mux-player-react'
 import { clockSkewMs, positionSeconds, type PublicNow } from '@/lib/channel-payload'
 import { formatClock } from '@/lib/format'
+import { BEAT_INTERVAL_MS } from '@/lib/viewing'
 import { PlayIcon } from './PlayIcon'
 
 const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), {
@@ -52,6 +53,47 @@ const NO_SEEK_STYLE = {
   '--duration-display': 'none',
 } as MuxPlayerCSSProperties
 
+const SID_KEY = 'eyetv-sid'
+
+/** A random id for this browser tab, used only to count the viewer once per minute (never stored on the server). */
+function tabId(): string {
+  try {
+    let id = window.sessionStorage.getItem(SID_KEY)
+    if (!id) {
+      id = crypto.randomUUID()
+      window.sessionStorage.setItem(SID_KEY, id)
+    }
+    return id
+  } catch {
+    // Storage blocked: an id per page load still counts the viewer once per minute.
+    return ((window as unknown as { __eyeSid?: string }).__eyeSid ??= crypto.randomUUID())
+  }
+}
+
+/** While something is playing and the tab is visible, tell the server once in a while (FR-14.12 audience counts). */
+function useViewingBeat(key: string | null) {
+  useEffect(() => {
+    if (!key) return
+    const send = () => {
+      if (document.visibilityState !== 'visible') return
+      fetch('/api/channel/beat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid: tabId(), key }),
+        keepalive: true,
+      }).catch(() => {})
+    }
+    send()
+    const id = window.setInterval(send, BEAT_INTERVAL_MS)
+    const onVisible = () => document.visibilityState === 'visible' && send()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [key])
+}
+
 const fmtCountdown = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
   const m = Math.floor(s / 60)
@@ -74,6 +116,8 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
     message: string
   } | null>(null)
   const [offline, setOffline] = useState(false)
+  // The item actually playing (set by the player's "playing" event), for audience counts.
+  const [playingKey, setPlayingKey] = useState<string | null>(null)
   const [dataSaver, setDataSaver] = useDataSaver()
   // Start from the server timestamp so the first client render matches the server HTML (no hydration mismatch).
   const [tick, setTick] = useState(() => initial?.serverTime ?? 0)
@@ -145,6 +189,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
   const toggleDataSaver = () => setDataSaver(!dataSaver)
 
   const playable = data?.playback?.kind === 'mux' ? data.playback : null
+  useViewingBeat(started && playable && playingKey === data?.key ? playingKey : null)
   const progress =
     data?.startedAt != null && data.endsAt != null && data.endsAt > data.startedAt
       ? Math.min(1, Math.max(0, (now - data.startedAt) / (data.endsAt - data.startedAt)))
@@ -238,7 +283,11 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
           secondaryColor="#0B0B0B"
           disableTracking
           style={NO_SEEK_STYLE}
-          onPause={() => setPaused(true)}
+          onPlaying={() => setPlayingKey(data.key)}
+          onPause={() => {
+            setPaused(true)
+            setPlayingKey(null)
+          }}
           onPlay={() => {
             setPaused(false)
             toLive()
@@ -246,8 +295,12 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
           onSeeking={() => {
             if (!syncing.current && !playable.live) toLive()
           }}
-          onEnded={() => refresh()}
+          onEnded={() => {
+            setPlayingKey(null)
+            refresh()
+          }}
           onError={() => {
+            setPlayingKey(null)
             setFailure({
               key: data.key,
               message: 'This programme cannot play right now. Trying again…',
