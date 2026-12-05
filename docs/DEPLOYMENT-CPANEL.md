@@ -100,19 +100,23 @@ So the owner sees a full site, load the same demo stories as the prototype. This
 
 You'll receive **`eye-tv-release.zip`** from the developer. Every passing build on `main` also produces one under GitHub → *Actions* → *cPanel release package* → *Artifacts*.
 
+0. **Back up the database first** when the release notes say it changes the database (this release does).
+   cPanel → **phpMyAdmin** → select the Eye TV database → **Export** → *Quick*, format *SQL* → **Export**. Keep the file.
+   The app updates its own tables when it starts, and MySQL cannot undo a table change, so this file is the way back.
 1. cPanel → **File Manager** → open the application root folder **`eyetv-staging`**.
 2. **Keep a rollback copy:** if a folder called `server` exists, rename it to `server-previous`. First delete any older `server-previous`.
 3. Click **Upload**, select `eye-tv-release.zip`, and wait for 100%. Then go back to the folder.
 4. Right-click `eye-tv-release.zip` → **Extract** → extract into `/home/CPANELUSER/eyetv-staging` → **Extract Files**. Allow it to overwrite `app.js`, `package.json` and `tmp/restart.txt`.
 5. Delete `eye-tv-release.zip` from the server.
 6. **Setup Node.js App** → click **Restart** on the Eye TV app. (The new `tmp/restart.txt` usually triggers a restart on its own; the button makes sure.)
-7. **Check:** open `https://eyetv.paxofi.com/api/health`. It should show `{"status":"ok"}`. Then open the home page.
+7. **Check:** open `https://<staging address>/api/health` (staging is currently `webtv.eyemedia.ng`). It should show `{"status":"ok"}`. Then open the home page.
 
 ### If something goes wrong — roll back
 
 1. File Manager: delete `server`, then rename `server-previous` back to `server`.
 2. **Restart** the app.
 3. Send the developer the last lines of **`stderr.log`** from the application root. If a database update fails, the app refuses to start, so the error will be in that file.
+4. Rolling back the code does not undo database updates. Older releases keep working on the updated tables. Only restore the database export from step 0 if the developer asks you to.
 
 ---
 
@@ -134,6 +138,7 @@ You'll receive **`eye-tv-release.zip`** from the developer. Every passing build 
 | Output says **ZodError … email / name** | `EYE_ADMIN_EMAIL` / `EYE_ADMIN_NAME` missing or invalid | Set both, click **Save**, run again |
 | Pages show but buttons/forms don't react | Cloudflare **Rocket Loader** is on | Turn it off (**A1b**) |
 | No “Drag & drop or click to upload” box, or “not set up on this server yet” | Mux variables missing | Follow MUX-SETUP.md, then **Restart** |
+| **503** after an upload, and `stderr.log` says **database setup failed … already exists** | A database update stopped halfway on an earlier start | Do not drop tables. Send `stderr.log` and a phpMyAdmin export to the developer |
 | Links contain `//` | Old release with a trailing slash in `SITE_URL` | Remove the trailing slash, or upload the latest release |
 
 Every *Run JS script* command and the app itself print the real database error (with a code such as
