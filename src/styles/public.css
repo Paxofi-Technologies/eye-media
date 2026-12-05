@@ -281,3 +281,14 @@ html, body { overflow-x: clip; }
   .channel-now h2 { font-size: 1.2rem; }
   .day-guide-row { grid-template-columns: 58px minmax(0, 1fr); gap: 12px; }
 }
+
+/* ---------- TV guide ---------- */
+.guide-note { margin: 4px 0 8px; }
+.programme-tile { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--deep-red), var(--charcoal) 70%); color: rgba(255, 255, 255, 0.85); font-weight: 800; letter-spacing: 0.14em; font-size: 0.75rem; }
+.schedule-row.is-now { border-left: 3px solid var(--bright-red); padding-left: 12px; background: var(--surface-raised); }
+.schedule-row.is-past { opacity: 0.55; }
+.guide-now { display: flex; align-items: center; gap: 10px; padding: 6px 0; color: var(--bright-red); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.guide-now::after { content: ''; flex: 1; height: 2px; background: var(--bright-red); }
+@media (max-width: 560px) {
+  .schedule-programme .programme-tile { display: none; }
+}

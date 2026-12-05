@@ -161,3 +161,34 @@ export function guideEntries(
       return [{ ...base, kind: 'live_event', title: ev.title, replaced: false, liveEventId: ev.id, eventStatus: ev.status }]
     })
 }
+
+/* ---------------- TV guide: channel programmes and live events together ---------------- */
+
+export type GuideItem =
+  | { type: 'programme'; at: number; entry: GuideEntry }
+  /** A live event (rich row). `onChannel`: it is also scheduled on the Eye TV channel. */
+  | { type: 'event'; at: number; eventId: string; onChannel: boolean }
+
+/**
+ * One day of the TV guide (FR-14.9). `events` are the day's live events after the city filter. With a city
+ * chosen, only that city's live events are listed (the filter is for live events; channel programmes have no city).
+ */
+export function mergeGuide(entries: GuideEntry[], events: { id: string; startsAt: Date }[], city: string | null): GuideItem[] {
+  const eventIds = new Set(events.map((e) => e.id))
+  const onChannel = new Set(entries.filter((e) => e.liveEventId).map((e) => e.liveEventId!))
+  const items: GuideItem[] = []
+  for (const e of entries) {
+    if (e.kind === 'live_event' && e.liveEventId && eventIds.has(e.liveEventId)) continue // shown as the event row below
+    if (city) continue
+    items.push({ type: 'programme', at: e.startsAt, entry: e })
+  }
+  for (const ev of events) items.push({ type: 'event', at: ev.startsAt.getTime(), eventId: ev.id, onChannel: onChannel.has(ev.id) })
+  return items.sort((a, b) => a.at - b.at)
+}
+
+/** Where the "now" line goes: before the first item that starts after `now` (null when the day is not today). */
+export function nowMarkerIndex(items: { at: number }[], now: number, isToday: boolean): number | null {
+  if (!isToday) return null
+  const i = items.findIndex((x) => x.at > now)
+  return i < 0 ? items.length : i
+}

@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Thumb } from '@/components/tv/Thumb'
+import { getChannelDay } from '@/lib/channel'
+import { lagosDateToStart } from '@/lib/channel-core'
+import { mergeGuide, nowMarkerIndex, type GuideEntry } from '@/lib/channel-payload'
 import { formatClock, formatDate } from '@/lib/format'
 import {
   PHASE_LABELS,
@@ -17,8 +20,8 @@ import { getScheduleCities, getScheduleForRange, type PublicLiveEvent } from '@/
 import { CityFilter } from './CityFilter'
 
 export const metadata: Metadata = {
-  title: 'Live Schedule',
-  description: 'Eye TV live broadcasts by day and city: what is on air now, what is coming up, and replays.',
+  title: 'TV Guide',
+  description: 'The Eye TV guide: channel programmes and live broadcasts by day, with live events by city.',
   alternates: { canonical: '/tv/schedule' },
 }
 
@@ -30,7 +33,7 @@ function scheduleHref(date: string, city: string | null) {
   return `/tv/schedule?${params}`
 }
 
-function ScheduleRow({ event, phase, index }: { event: PublicLiveEvent; phase: EventPhase; index: number }) {
+function ScheduleRow({ event, phase, index, onChannel }: { event: PublicLiveEvent; phase: EventPhase; index: number; onChannel: boolean }) {
   const href = phase === 'ended' && event.replaySlug ? `/tv/${event.replaySlug}` : `/tv/live/${event.id}`
   return (
     <li className={`schedule-row phase-${phase}`}>
@@ -61,6 +64,7 @@ function ScheduleRow({ event, phase, index }: { event: PublicLiveEvent; phase: E
         <div className="schedule-status">
           <span className={phase === 'live' ? 'badge badge-live' : 'badge badge-verified'}>{PHASE_LABELS[phase]}</span>
           {event.venue && <span className="byline">{event.venue}</span>}
+          {onChannel && <span className="badge badge-cat">On Eye TV channel</span>}
           {phase === 'ended' && event.replaySlug && (
             <Link className="byline" href={href}>
               Watch replay →
@@ -69,6 +73,35 @@ function ScheduleRow({ event, phase, index }: { event: PublicLiveEvent; phase: E
         </div>
       </div>
       {event.description && <p className="schedule-desc">{event.description}</p>}
+    </li>
+  )
+}
+
+/** A programme on the Eye TV channel. Only the title is public; the video itself is watched on the channel. */
+function ProgrammeRow({ entry, now }: { entry: GuideEntry; now: number }) {
+  const onNow = entry.startsAt <= now && now < entry.endsAt
+  const past = entry.endsAt <= now
+  return (
+    <li className={`schedule-row schedule-programme${onNow ? ' is-now' : ''}${past ? ' is-past' : ''}`} aria-current={onNow ? 'true' : undefined}>
+      <div className="schedule-time">
+        <time dateTime={new Date(entry.startsAt).toISOString()}>{formatClock(new Date(entry.startsAt))}</time>
+      </div>
+      <div className="schedule-thumb programme-tile" aria-hidden="true">
+        <span>EYE TV</span>
+      </div>
+      <div className="schedule-main">
+        <div className="schedule-kicker">Eye TV channel</div>
+        <h3>{onNow ? <Link href="/tv/channel">{entry.title}</Link> : entry.title}</h3>
+        <div className="schedule-status">
+          {onNow ? <span className="badge badge-live">ON NOW</span> : null}
+          <span className="byline">until {formatClock(new Date(entry.endsAt))}</span>
+          {onNow && (
+            <Link className="byline" href="/tv/channel">
+              Watch now →
+            </Link>
+          )}
+        </div>
+      </div>
     </li>
   )
 }
@@ -82,13 +115,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const city = sp.city && cities.includes(sp.city) ? sp.city : null
 
   const { start, end } = lagosDayRange(date)
-  const events = await getScheduleForRange(start, end, city)
-  const withPhase = events.map((e) => ({ event: e, phase: eventPhase(e, now) }))
-  const groups: { title: string; items: typeof withPhase }[] = [
-    { title: 'Live now', items: withPhase.filter((x) => x.phase === 'live') },
-    { title: 'Upcoming', items: withPhase.filter((x) => x.phase === 'upcoming' || x.phase === 'starting') },
-    { title: date === today ? 'Earlier today' : 'Previously', items: withPhase.filter((x) => x.phase === 'ended' || x.phase === 'cancelled') },
-  ].filter((g) => g.items.length > 0)
+  const [events, day] = await Promise.all([getScheduleForRange(start, end, city), getChannelDay(lagosDateToStart(date) ?? start)])
+  const byId = new Map(events.map((e) => [e.id, e]))
+  const items = mergeGuide(day.entries, events, city)
+  const marker = nowMarkerIndex(items, now.getTime(), date === today)
 
   const strip = dateStrip(date, today)
 
@@ -96,8 +126,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     <div className="wrap" style={{ paddingTop: 30, paddingBottom: 20 }}>
       <div className="schedule-head">
         <div>
-          <h1>Live Schedule</h1>
-          <p className="byline">All times are West Africa Time (Lagos, WAT).</p>
+          <h1>TV Guide</h1>
+          <p className="byline">
+            Eye TV channel programmes and live broadcasts. All times are West Africa Time (Lagos, WAT).{' '}
+            <Link href="/tv/channel">Watch Eye TV →</Link>
+          </p>
         </div>
         {cities.length > 0 && <CityFilter cities={cities} city={city} date={date} />}
       </div>
@@ -127,9 +160,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       </nav>
 
       <h2 className="visually-hidden">Broadcasts on {formatDate(start)}</h2>
-      {groups.length === 0 ? (
+      {city && <p className="byline guide-note">Showing live events in {city}. Channel programmes are listed when no city is chosen.</p>}
+      {items.length === 0 ? (
         <div className="empty-state" style={{ marginTop: 24 }}>
-          <h3>No broadcasts {city ? `in ${city} ` : ''}on this day</h3>
+          <h3>Nothing {city ? `in ${city} ` : ''}on this day yet</h3>
           <p>
             Pick another day above
             {city ? (
@@ -141,17 +175,33 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           </p>
         </div>
       ) : (
-        groups.map((g) => (
-          <section key={g.title} className="schedule-group" aria-label={g.title}>
-            <h3 className="schedule-group-title">{g.title}</h3>
-            <ol className="schedule-rows">
-              {g.items.map((x, i) => (
-                <ScheduleRow key={x.event.id} event={x.event} phase={x.phase} index={i} />
-              ))}
-            </ol>
-          </section>
-        ))
+        <ol className="schedule-rows guide-rows">
+          {items.map((item, i) => {
+            const row =
+              item.type === 'programme' ? (
+                <ProgrammeRow key={`p-${item.entry.id}`} entry={item.entry} now={now.getTime()} />
+              ) : byId.get(item.eventId) ? (
+                <ScheduleRow
+                  key={`e-${item.eventId}`}
+                  event={byId.get(item.eventId)!}
+                  phase={eventPhase(byId.get(item.eventId)!, now)}
+                  index={i}
+                  onChannel={item.onChannel}
+                />
+              ) : null
+            return marker === i ? [<NowLine key="now" at={now} />, row] : row
+          })}
+          {marker === items.length && <NowLine at={now} />}
+        </ol>
       )}
     </div>
+  )
+}
+
+function NowLine({ at }: { at: Date }) {
+  return (
+    <li className="guide-now" aria-label={`Now, ${formatClock(at)}`}>
+      <span>Now · {formatClock(at)}</span>
+    </li>
   )
 }
