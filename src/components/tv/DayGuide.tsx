@@ -8,8 +8,10 @@ export function DayGuide({ entries, now, empty }: { entries: GuideEntry[]; now: 
   return (
     <ol className="day-guide">
       {entries.map((e) => {
-        const onNow = e.startsAt <= now && now < e.endsAt
-        const past = e.endsAt <= now
+        // A live event that overruns its slot is still on (the channel stays with it until it ends).
+        const liveOverrun = e.kind === 'live_event' && e.eventStatus === 'live' && e.startsAt <= now
+        const onNow = liveOverrun || (e.startsAt <= now && now < e.endsAt)
+        const past = !onNow && e.endsAt <= now
         const title = e.kind === 'live_event' && e.liveEventId ? <Link href={`/tv/live/${e.liveEventId}`}>{e.title}</Link> : e.title
         return (
           <li
@@ -34,7 +36,7 @@ export function DayGuide({ entries, now, empty }: { entries: GuideEntry[]; now: 
                   </span>
                 )}
                 {!onNow && e.kind === 'live_event' && <span className="badge badge-cat">Live event</span>}
-                <span>until {formatClock(new Date(e.endsAt))}</span>
+                <span>{liveOverrun && now >= e.endsAt ? 'running over schedule' : `until ${formatClock(new Date(e.endsAt))}`}</span>
               </div>
             </div>
           </li>

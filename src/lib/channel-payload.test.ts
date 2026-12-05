@@ -46,7 +46,7 @@ describe('buildPublicNow', () => {
   it('live: public playback id, no token, no start offset', () => {
     const n: ChannelNow = { state: 'live', liveEventId: 'e1', slotId: 's2', endsAt: null, next: null, validUntil: new Date(T.getTime() + 20_000) }
     const p = buildPublicNow(n, deps())
-    expect(p).toMatchObject({ state: 'live', title: 'Council live', startedAt: null, playback: { kind: 'mux', token: null, live: true } })
+    expect(p).toMatchObject({ state: 'live', title: 'Council live', startedAt: null, liveEventId: 'e1', playback: { kind: 'mux', token: null, live: true } })
   })
 
   it('live with no public id falls back to no playback', () => {
