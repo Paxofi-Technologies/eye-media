@@ -2,8 +2,10 @@ import 'server-only'
 import { and, asc, eq, gt, inArray, isNull, like, lt, or, sql } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import type { Channel } from '@/db/schema'
+import { guideEntries } from './channel-payload'
 import {
   resolveChannel,
+  videoPlayability,
   type ChannelNow,
   type ChannelSettings,
   type EventLite,
@@ -118,4 +120,13 @@ export async function getSchedulableVideos(q: string, limit = 60) {
     .where(and(...conds))
     .orderBy(sql`${schema.videos.updatedAt} DESC`)
     .limit(limit)
+}
+
+/** Public guide for one Lagos day (starting at `dayStart`). */
+export async function getChannelDay(dayStart: Date) {
+  const channel = await getChannel()
+  const slots = await loadSlots(channel.id, dayStart, new Date(dayStart.getTime() + 24 * HOUR))
+  const videos = await loadVideosLite(slots.map((s) => s.videoId).filter((x): x is string => !!x))
+  const events = await loadEventsLite(slots.map((s) => s.liveEventId).filter((x): x is string => !!x))
+  return { channel, entries: guideEntries(slots, videos, events, (v, at) => videoPlayability(v, at).ok) }
 }
