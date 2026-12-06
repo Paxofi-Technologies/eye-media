@@ -116,7 +116,7 @@ export function VideoForm({
                     ? 'Current video: still processing (usually a few minutes). This page updates when it is ready.'
                     : 'Current video: processing failed. Upload the file again.'
                 : v.provider === 'youtube' && v.providerRef
-                  ? 'Current video: a legacy YouTube video. Upload the file to replace it.'
+                  ? 'Current video: an old YouTube video, which no longer plays on Eye TV. Upload the file to replace it.'
                   : v.provider === 'upload'
                     ? 'Current video: a file stored on this server (legacy). Upload the file again to move it to Mux.'
                     : 'No video yet.'}

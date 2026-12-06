@@ -240,7 +240,7 @@ function eventQuery() {
 /** Every event currently on air; featured first. */
 async function getLiveEventsQuery() {
   return eventQuery()
-    .where(and(eq(ev.status, 'live'), or(isNotNull(ev.muxPublicPlaybackId), isNotNull(ev.providerRef))))
+    .where(and(eq(ev.status, 'live'), isNotNull(ev.muxPublicPlaybackId)))
     .orderBy(desc(ev.featured), asc(ev.startedAt))
 }
 

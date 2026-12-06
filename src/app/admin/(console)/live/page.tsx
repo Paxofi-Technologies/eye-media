@@ -66,7 +66,6 @@ export default async function LiveAdminPage({ searchParams }: { searchParams: Pr
                     </div>
                     <div className="cell-sub">
                       {[e.categoryName, e.city, e.venue].filter(Boolean).join(' · ') || '—'}
-                      {!e.providerRef && ' · no YouTube video yet'}
                     </div>
                   </td>
                   <td>

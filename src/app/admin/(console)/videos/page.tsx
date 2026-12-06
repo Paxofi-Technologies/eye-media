@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- thumbnails are served by YouTube's image CDN */
+/* eslint-disable @next/next/no-img-element -- thumbnails are served by Mux's image CDN */
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { z } from 'zod'
@@ -77,7 +77,7 @@ export default async function RegistryPage({ searchParams }: { searchParams: Pro
 
       <form className="table-toolbar" method="get" action="/admin/videos" role="search">
         <label className="visually-hidden" htmlFor="rq">Search videos</label>
-        <input id="rq" type="search" name="q" defaultValue={q} placeholder="Search title, reporter or YouTube id…" maxLength={100} />
+        <input id="rq" type="search" name="q" defaultValue={q} placeholder="Search title or reporter…" maxLength={100} />
         <label className="visually-hidden" htmlFor="rc">Category</label>
         <select id="rc" name="category" defaultValue={categoryId ?? ''}>
           <option value="">All categories</option>
@@ -125,7 +125,7 @@ export default async function RegistryPage({ searchParams }: { searchParams: Pro
                           <div className="cell-title">
                             <Link href={`/admin/videos/${r.id}`}>{r.title}</Link>
                           </div>
-                          <div className="cell-sub">{r.provider === 'mux' ? 'Mux' : r.provider === 'upload' ? 'Old file upload' : `YouTube: ${r.providerRef ?? '—'}`}{r.source === 'eye_report' ? ' · EyeReport' : ''}</div>
+                          <div className="cell-sub">{r.provider === 'mux' ? 'Mux' : r.provider === 'upload' ? 'Old file upload' : 'Old YouTube video (no longer plays)'}{r.source === 'eye_report' ? ' · EyeReport' : ''}</div>
                         </div>
                       </div>
                     </td>

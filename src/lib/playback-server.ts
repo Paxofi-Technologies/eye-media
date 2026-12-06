@@ -1,6 +1,6 @@
 import 'server-only'
 import type { MediaStatus } from '@/db/schema'
-import { isMuxId, muxThumbnailUrl, type PlaybackSource, youTubeIdOf } from './playback'
+import { isMuxId, muxThumbnailUrl, type PlaybackSource } from './playback'
 import { muxStatus } from './mux'
 import { signPlaybackToken } from './mux-security'
 
@@ -45,8 +45,8 @@ export function playbackForVideo(v: MuxFields & { mediaStatus?: MediaStatus | nu
     return { kind: 'none', reason: 'missing' }
   }
   if (v.provider === 'upload' && v.providerRef) return { kind: 'upload', id: v.providerRef }
-  const yt = youTubeIdOf(v.provider, v.providerRef)
-  return yt ? { kind: 'youtube', id: yt } : { kind: 'none', reason: 'missing' }
+  // Old YouTube videos no longer play on Eye TV (YouTube support was removed): they show as unavailable.
+  return { kind: 'none', reason: 'missing' }
 }
 
 /**
@@ -59,8 +59,7 @@ export function playbackForEvent(e: MuxFields & { status: string }, opts: { prev
     return { kind: 'mux', playbackId: e.muxPublicPlaybackId, token: null, thumbnailToken: null, live: true, tracking: tracking() }
   }
   if (opts.preview && isMuxId(e.muxPrivatePlaybackId)) return signedSource(e.muxPrivatePlaybackId, true)
-  const yt = youTubeIdOf(e.provider === 'mux' ? null : e.provider, e.providerRef)
-  return yt ? { kind: 'youtube', id: yt } : { kind: 'none', reason: 'missing' }
+  return { kind: 'none', reason: 'missing' }
 }
 
 /** Thumbnail for staff lists (queue, registry): signed, because unpublished media is private. */

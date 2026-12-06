@@ -92,6 +92,13 @@
       "when": 1796506833838,
       "tag": "0012_channel-viewing",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1796572845597,
+      "tag": "0013_video-provider-default-mux",
+      "breakpoints": true
     }
   ]
 }

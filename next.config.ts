@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ['@node-rs/argon2'],
-  // No next/image usage (thumbnails come from YouTube's CDN), so skip shipping sharp.
+  // No next/image usage (thumbnails come from Mux's image CDN), so skip shipping sharp.
   images: { unoptimized: true },
   // Eye TV no longer takes public submissions (citizens report through Eye Report): keep old links working.
   async redirects() {

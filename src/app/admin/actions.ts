@@ -579,7 +579,7 @@ export async function createReplayFromEvent(form: FormData): Promise<void> {
   const event = await db.query.liveEvents.findFirst({ where: eq(schema.liveEvents.id, id) })
   if (!event) redirect('/admin/live')
   if (event.replayVideoId) redirect(`/admin/videos/${event.replayVideoId}`)
-  if (event.status !== 'ended' || !(event.recordingAssetId || event.providerRef)) {
+  if (event.status !== 'ended' || !event.recordingAssetId) {
     redirect(`/admin/live/${id}?error=${encodeURIComponent('The recording is not available yet. Mux finishes it a few minutes after the stream ends.')}`)
   }
 
@@ -588,9 +588,7 @@ export async function createReplayFromEvent(form: FormData): Promise<void> {
   if (!slug) redirect(`/admin/live/${id}?error=${encodeURIComponent('Could not generate a slug for the replay.')}`)
   const duration =
     event.startedAt && event.endedAt ? Math.round((event.endedAt.getTime() - event.startedAt.getTime()) / 1000) : null
-  const media = event.recordingAssetId
-    ? await muxFieldsForAsset(event.recordingAssetId)
-    : { provider: 'youtube' as const, providerRef: event.providerRef, durationSeconds: duration }
+  const media = { ...(await muxFieldsForAsset(event.recordingAssetId)), durationSeconds: duration }
   await db.transaction(async (tx) => {
     await tx.insert(schema.videos).values({
       id: videoId,

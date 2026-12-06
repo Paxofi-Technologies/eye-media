@@ -72,6 +72,18 @@ export async function dbCheck(url: string, dir = defaultMigrationsDir()): Promis
     if (present === fks.length) ok(`all ${fks.length} foreign keys present`)
     else lines.push(`      ${present} of ${fks.length} foreign keys present`)
 
+    // Old YouTube content no longer plays (YouTube support was removed): list what still needs replacing.
+    const [[yt]] = (await conn.query(
+      "SELECT (SELECT COUNT(*) FROM videos WHERE provider = 'upload') AS uploads, (SELECT COUNT(*) FROM videos WHERE provider = 'youtube' AND status IN ('published', 'approved')) AS videos, (SELECT COUNT(*) FROM live_events WHERE (provider = 'youtube' OR (provider_ref IS NOT NULL AND mux_live_stream_id IS NULL)) AND status IN ('scheduled', 'live')) AS events",
+    )) as unknown as [{ uploads: number; videos: number; events: number }[]]
+    if (Number(yt!.videos) || Number(yt!.events)) {
+      lines.push(
+        `NOTE  ${yt!.videos} published video(s) and ${yt!.events} upcoming live event(s) are old YouTube items and show as unavailable: upload the file to replace them, or unpublish them (demo content is removed with eyetv:remove-demo)`,
+      )
+    } else ok('no old YouTube videos on the site')
+    // Videos still stored as files on this server (before Mux): they need MEDIA_DIR and its backups until replaced.
+    lines.push(`      old file uploads (before Mux): ${yt!.uploads}`)
+
     const [[lim]] = (await conn.query(
       'SELECT @@max_connections AS maxConn, @@max_user_connections AS maxUser, (SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER = SUBSTRING_INDEX(CURRENT_USER(), "@", 1)) AS mine',
     )) as unknown as [{ maxConn: number; maxUser: number; mine: number }[]]

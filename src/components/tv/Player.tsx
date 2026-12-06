@@ -4,7 +4,6 @@
 import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import { muxThumbnailUrl, type PlaybackSource } from '@/lib/playback'
-import { youTubeEmbedUrl, youTubeThumbnail } from '@/lib/youtube'
 import { PlayIcon } from './PlayIcon'
 
 // Loaded only when a viewer presses play, so listing pages never download the player.
@@ -54,30 +53,20 @@ export function Player({
     )
   }
 
-  const poster =
-    source.kind === 'youtube'
-      ? youTubeThumbnail(source.id)
-      : muxThumbnailUrl(source.playbackId, source.token ? { token: source.thumbnailToken } : { width: 1280 })
+  const poster = muxThumbnailUrl(source.playbackId, source.token ? { token: source.thumbnailToken } : { width: 1280 })
   const isLive = live ?? (source.kind === 'mux' && source.live)
 
   return (
     <div className="player">
       {!playing ? (
         <button type="button" className="poster" onClick={() => setPlaying(true)} aria-label={`Play: ${title}`}>
-          <img src={poster} alt="" referrerPolicy="no-referrer" />
+          {/* If the picture cannot load, hide it and keep the patterned background rather than a broken image. */}
+          <img src={poster} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />
           <div className="dots" />
           <div className="play">
             <PlayIcon size={64} />
           </div>
         </button>
-      ) : source.kind === 'youtube' ? (
-        <iframe
-          src={youTubeEmbedUrl(source.id, { autoplay: true })}
-          title={title}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
       ) : (
         <MuxPlayer
           playbackId={source.playbackId}

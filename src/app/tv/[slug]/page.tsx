@@ -53,8 +53,6 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
     thumbnailUrl: image ? [image] : undefined,
     uploadDate: video.publishedAt?.toISOString(),
     duration: video.durationSeconds ? `PT${video.durationSeconds}S` : undefined,
-    embedUrl:
-      video.provider === 'youtube' && video.providerRef ? `https://www.youtube-nocookie.com/embed/${video.providerRef}` : undefined,
     contentUrl: video.provider === 'upload' && video.providerRef ? `${siteUrl}/media/${video.providerRef}` : undefined,
     publisher: { '@type': 'Organization', name: 'Eye Media Group' },
   }

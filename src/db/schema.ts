@@ -80,8 +80,8 @@ export const videoCategories = mysqlTable('video_categories', {
   sortOrder: int('sort_order').notNull().default(0),
 })
 
-// 'mux' is the platform. 'youtube' and 'upload' are legacy values kept so existing rows keep playing
-// until they are replaced; no new media is created with them.
+// 'mux' is the platform. 'youtube' and 'upload' are older values kept so existing rows stay valid: 'upload' files
+// still play (if MEDIA_DIR is kept), 'youtube' videos no longer play and show as unavailable until replaced.
 export const VIDEO_PROVIDERS = ['youtube', 'upload', 'mux'] as const
 export const MEDIA_STATUSES = ['ready', 'processing', 'errored'] as const
 
@@ -101,9 +101,9 @@ export const videos = mysqlTable(
     description: text('description'),
     categoryId: ref('category_id').references(() => videoCategories.id, { onDelete: 'set null' }),
     source: mysqlEnum('source', ['staff', 'eye_report']).notNull().default('staff'),
-    // Provider abstraction (SRS §10): only YouTube for MVP, extendable later.
+    // Mux for everything new. 'youtube' and 'upload' rows are older content: 'youtube' no longer plays.
     // 'upload' = a file uploaded to Eye TV (MEDIA_DIR); provider_ref is then the media_uploads id.
-    provider: mysqlEnum('provider', VIDEO_PROVIDERS).notNull().default('youtube'),
+    provider: mysqlEnum('provider', VIDEO_PROVIDERS).notNull().default('mux'),
     providerRef: varchar('provider_ref', { length: 64 }),
     // Mux: the asset plus its two playback ids. The private (signed) id exists from upload and is only
     // ever used for staff preview; the public id exists only while the video is published.
