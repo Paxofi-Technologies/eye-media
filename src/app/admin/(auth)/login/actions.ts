@@ -6,18 +6,16 @@ import { db, schema } from '@/db'
 import { recordAudit } from '@/lib/audit'
 import { clientIp, createSession, hashIp, verifyPassword } from '@/lib/auth'
 import { RateLimiter } from '@/lib/rate-limit'
+import { safeNext } from '@/lib/safe-next'
 import { loginSchema } from '@/lib/validation'
 
 export type LoginState = { error: string | null; email: string }
 
 const perIp = new RateLimiter(20, 15 * 60 * 1000)
 const perEmail = new RateLimiter(5, 15 * 60 * 1000)
-
-function safeNext(value: FormDataEntryValue | null): string {
-  const next = typeof value === 'string' ? value : ''
-  // Only same-site admin paths; blocks open redirects like //evil.com or /\evil.com.
-  return /^\/admin(\/[A-Za-z0-9/_?=&.-]*)?$/.test(next) ? next : '/admin'
-}
+// Ceiling for the whole site: forged addresses cannot get past it, and it bounds the CPU spent on password hashing.
+// Staff sign in rarely, so 300 attempts in 15 minutes is only reached during an attack.
+const overall = new RateLimiter(300, 15 * 60 * 1000)
 
 export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
   const parsed = loginSchema.safeParse({ email: form.get('email'), password: form.get('password') })
@@ -25,7 +23,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (!parsed.success) return { error: 'Enter your email and password.', email }
 
   const ipKey = hashIp(await clientIp())
-  if (!perIp.hit(ipKey) || !perEmail.hit(parsed.data.email)) {
+  if (!perIp.hit(ipKey) || !perEmail.hit(parsed.data.email) || !overall.hit('all')) {
     return { error: 'Too many sign-in attempts. Please wait 15 minutes and try again.', email }
   }
 

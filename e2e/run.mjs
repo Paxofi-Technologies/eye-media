@@ -477,6 +477,40 @@ await r.goto(BASE + '/admin/channel')
 check('reporter cannot schedule the channel', await r.getByText('Ask an editor or media manager to schedule').isVisible())
 check('reporter nav hides audit', (await r.locator('.admin-nav a', { hasText: 'Audit' }).count()) === 0)
 await r.screenshot({ path: `${OUT}/13-admin-reporter-restricted.png` })
+const otherVideo = await r.goto(staffUrl)
+check('reporter cannot open a colleague’s draft by its address', otherVideo.status() === 404 && !(await r.content()).includes(`Staff upload ${RUN}`))
+await r.goto(BASE + '/admin/system')
+check('reporter cannot open the system check', await r.getByText('Admins only').isVisible())
+await r.goto(BASE + '/admin/audience')
+check('reporter cannot see audience figures', await r.getByText('Ask an editor or media manager for channel audience figures.').isVisible())
+
+// ---------- security: admin system check, sign-in throttling ----------
+const adm = await newPage(await browser.newContext({ viewport: { width: 1366, height: 900 } }))
+await adm.goto(BASE + '/admin/login')
+await adm.fill('#email', 'admin@eyemedia.local'); await adm.fill('#password', PW)
+await adm.getByRole('button', { name: 'Sign in' }).click()
+await adm.waitForURL(BASE + '/admin')
+await adm.goto(BASE + '/admin/system')
+const sys = await adm.getByTestId('system-check').innerText()
+check('admin sees the system check (no secret values)', sys.includes('Your address as the app sees it') && !sys.includes(process.env.IP_HASH_SECRET ?? 'ci-only-not-a-secret'))
+await adm.screenshot({ path: `${OUT}/14-admin-system.png`, fullPage: true })
+const adminCookie = (await adm.context().cookies()).find((c) => c.name.endsWith('eye_session'))
+check('session cookie is HttpOnly and SameSite=Lax', Boolean(adminCookie?.httpOnly) && adminCookie?.sameSite === 'Lax')
+
+const thr = await newPage(await browser.newContext())
+await thr.goto(BASE + '/admin/login?next=//evil.example/x')
+check('login page drops a foreign redirect target', (await thr.locator('input[name=next]').inputValue()) === '/admin')
+let throttled = false
+for (let i = 0; i < 6 && !throttled; i++) {
+  await thr.fill('#email', 'nobody-throttle@eyemedia.local')
+  await thr.fill('#password', `wrong-password-${i}`)
+  await thr.getByRole('button', { name: 'Sign in' }).click()
+  await thr.locator('.alert, [role=alert]').first().waitFor()
+  await thr.waitForTimeout(300)
+  throttled = (await thr.content()).includes('Too many sign-in attempts')
+}
+if (!throttled) throttled = await thr.getByText('Too many sign-in attempts').waitFor({ timeout: 5000 }).then(() => true, () => false)
+check('repeated wrong passwords for one account are throttled', throttled)
 
 // sign out
 await r.getByRole('button', { name: 'Sign out' }).click()

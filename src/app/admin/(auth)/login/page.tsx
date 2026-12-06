@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import '@/styles/admin.css'
 import { Logo } from '@/components/Logo'
 import { getCurrentUser } from '@/lib/auth'
+import { safeNext } from '@/lib/safe-next'
 import { LoginForm } from './LoginForm'
 
 export const metadata: Metadata = { title: 'Staff sign-in', robots: { index: false, follow: false } }
@@ -18,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Logo href="/tv" sub="ADMIN" label="Eye TV home" />
         <h1>Staff sign-in</h1>
         <p>For Eye Media editors, moderators and producers.</p>
-        <LoginForm next={typeof next === 'string' ? next : '/admin'} />
+        <LoginForm next={safeNext(next)} />
         <p style={{ marginTop: 18, marginBottom: 0 }}>
           <Link href="/tv" className="link-btn">
             ← Back to Eye TV
