@@ -49,6 +49,13 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 
    Leave `SITE_INDEXING` unset until the lawyer has approved the terms (D18).
 
+7. **First administrator** (once): add `ADMIN_EMAIL` (your work email) and `ADMIN_NAME` under Environment variables,
+   **Save**, then *Run JS script* → **eyereport:create-admin**. It prints a **one-time password**. Open
+   `https://reports.eyemedia.ng/admin/login`, sign in with it and choose your own password (at least 12 characters).
+   Then **delete** `ADMIN_EMAIL` and `ADMIN_NAME` and Save. Add editors and moderators from **Staff** in the staff area;
+   each gets a one-time password to pass on in person or by phone. If every administrator is ever locked out, run
+   the same script again: it gives that account a new one-time password.
+
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
 2. **Setup Node.js App** → EyeReport → **Restart**. Database changes are applied automatically on start.
@@ -67,4 +74,6 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
 | “Photo upload is not available yet” on the report form | `STORAGE_DIR` is not set | Create the folder (step 6), set `STORAGE_DIR`, restart. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
+| *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
+| Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |

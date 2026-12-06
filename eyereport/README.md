@@ -13,6 +13,7 @@ cp .env.example .env        # set DATABASE_URL to an empty database, and MAIL_OU
 npm install
 npm run db:migrate
 npm run dev                 # http://localhost:3100
+ADMIN_EMAIL=you@eyemedia.ng npm run create-admin   # prints a one-time password for http://localhost:3100/admin/login
 ```
 
 ## Check

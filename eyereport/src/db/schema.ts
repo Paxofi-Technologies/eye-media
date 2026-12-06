@@ -85,9 +85,22 @@ export const reportCategories = mysqlTable('report_categories', {
 
 /**
  * SRS FR-03: Submitted → Under review → Approved → Published, or Rejected. `needs_info` is the "request further
- * review" step: the editor asks the citizen for more details.
+ * review" step: the editor asks the citizen for more details. `duplicate` and `spam` close a report without a
+ * review (FR-22). `forwarded` and `resolved` follow publication when a report is passed to an agency (FR-23).
+ * Allowed moves between them live in src/lib/moderation.ts.
  */
-export const REPORT_STATUSES = ['submitted', 'under_review', 'needs_info', 'approved', 'published', 'rejected'] as const
+export const REPORT_STATUSES = [
+  'submitted',
+  'under_review',
+  'needs_info',
+  'approved',
+  'published',
+  'rejected',
+  'duplicate',
+  'spam',
+  'forwarded',
+  'resolved',
+] as const
 
 export const reports = mysqlTable(
   'reports',
@@ -115,8 +128,13 @@ export const reports = mysqlTable(
     // Off by default: published reports say "EyeReport citizen" unless the reporter asks to be named.
     showName: boolean('show_name').notNull().default(false),
     status: mysqlEnum('status', REPORT_STATUSES).notNull().default('submitted'),
-    // A message to the reporter (e.g. what more is needed). Internal moderation notes live elsewhere.
+    // The latest message to the reporter (e.g. what more is needed). The full thread is in report_messages.
     statusMessage: varchar('status_message', { length: 500 }),
+    // Moderation: who last acted on it, the original of a duplicate, and the agency it was passed to.
+    reviewerId: ref('reviewer_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    reviewedAt: ts('reviewed_at'),
+    duplicateOfId: ref('duplicate_of_id'),
+    agency: varchar('agency', { length: 120 }),
     ipHash: char('ip_hash', { length: 64 }),
     createdAt: ts('created_at').notNull().$defaultFn(now),
     updatedAt: ts('updated_at').notNull().$defaultFn(now),
@@ -126,6 +144,7 @@ export const reports = mysqlTable(
     index('reports_citizen_idx').on(t.citizenId, t.createdAt),
     index('reports_status_idx').on(t.status, t.createdAt),
     index('reports_category_idx').on(t.categoryId),
+    index('reports_state_idx').on(t.state),
   ],
 )
 
@@ -154,6 +173,87 @@ export const reportMedia = mysqlTable(
   (t) => [index('report_media_report_idx').on(t.reportId), index('report_media_orphan_idx').on(t.citizenId, t.reportId, t.createdAt)],
 )
 
+/* ------------------------------------------------------------------ */
+/* Staff and moderation                                                */
+/* ------------------------------------------------------------------ */
+
+// EyeReport's own staff accounts (D31). Permissions per role live in src/lib/rbac.ts.
+export const STAFF_ROLES = ['admin', 'editor', 'moderator'] as const
+
+export const staffUsers = mysqlTable('staff_users', {
+  id: id(),
+  email: varchar('email', { length: 254 }).notNull().unique(),
+  name: varchar('name', { length: 120 }).notNull(),
+  role: mysqlEnum('role', STAFF_ROLES).notNull().default('moderator'),
+  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  // Set for a password made by an admin or the set-up script: the person must choose their own at first sign-in.
+  mustChangePassword: boolean('must_change_password').notNull().default(true),
+  active: boolean('active').notNull().default(true),
+  lastLoginAt: ts('last_login_at'),
+  createdAt: ts('created_at').notNull().$defaultFn(now),
+  updatedAt: ts('updated_at').notNull().$defaultFn(now),
+})
+
+// The id is a SHA-256 hash of the cookie token; the raw token never touches the database.
+export const staffSessions = mysqlTable(
+  'staff_sessions',
+  {
+    id: char('id', { length: 64 }).primaryKey(),
+    staffId: ref('staff_id')
+      .notNull()
+      .references(() => staffUsers.id, { onDelete: 'cascade' }),
+    expiresAt: ts('expires_at').notNull(),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('staff_sessions_staff_idx').on(t.staffId), index('staff_sessions_expires_idx').on(t.expiresAt)],
+)
+
+export const MESSAGE_AUTHORS = ['citizen', 'staff'] as const
+
+/**
+ * The conversation about a report: messages from editors to the reporter, the reporter's replies, and internal
+ * notes (`internal`), which only staff see. Staff names are kept for the staff view; reporters see "EyeReport editor".
+ */
+export const reportMessages = mysqlTable(
+  'report_messages',
+  {
+    id: id(),
+    reportId: ref('report_id')
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    author: mysqlEnum('author', MESSAGE_AUTHORS).notNull(),
+    staffId: ref('staff_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    staffName: varchar('staff_name', { length: 120 }),
+    internal: boolean('internal').notNull().default(false),
+    body: text('body').notNull(),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('report_messages_report_idx').on(t.reportId, t.createdAt)],
+)
+
+// Every staff action, kept indefinitely (D32). Names are copied so the trail survives an account being removed.
+export const auditLog = mysqlTable(
+  'audit_log',
+  {
+    id: id(),
+    actorId: ref('actor_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    actorName: varchar('actor_name', { length: 120 }).notNull(),
+    action: varchar('action', { length: 60 }).notNull(),
+    targetType: varchar('target_type', { length: 40 }).notNull(),
+    targetId: varchar('target_id', { length: 64 }),
+    targetLabel: varchar('target_label', { length: 200 }),
+    notes: text('notes'),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    index('audit_log_created_idx').on(t.createdAt),
+    index('audit_log_target_idx').on(t.targetType, t.targetId, t.createdAt),
+  ],
+)
+
+export type StaffUser = typeof staffUsers.$inferSelect
+export type StaffRole = (typeof STAFF_ROLES)[number]
+export type ReportMessage = typeof reportMessages.$inferSelect
 export type Citizen = typeof citizens.$inferSelect
 export type Report = typeof reports.$inferSelect
 export type ReportStatus = (typeof REPORT_STATUSES)[number]

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { isHttps } from '@/lib/site'
 
 const CITIZEN_COOKIES = ['eye_citizen', '__Host-eye_citizen']
+const STAFF_COOKIES = ['eye_staff', '__Host-eye_staff']
 
 // Read at runtime so one build serves staging and production.
 // Only upgrade sub-resources / send HSTS when the site is actually served over HTTPS.
@@ -40,6 +41,16 @@ export function proxy(request: NextRequest) {
     if (!CITIZEN_COOKIES.some((name) => request.cookies.has(name))) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
+      url.search = `?next=${encodeURIComponent(pathname + search)}`
+      return NextResponse.redirect(url)
+    }
+  }
+
+  // Same for the staff area: no staff cookie, straight to the staff sign-in.
+  if ((pathname === '/admin' || pathname.startsWith('/admin/')) && pathname !== '/admin/login') {
+    if (!STAFF_COOKIES.some((name) => request.cookies.has(name))) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/admin/login'
       url.search = `?next=${encodeURIComponent(pathname + search)}`
       return NextResponse.redirect(url)
     }

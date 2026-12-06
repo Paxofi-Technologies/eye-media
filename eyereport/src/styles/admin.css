@@ -1,0 +1,51 @@
+/* EyeReport staff area (/admin). */
+.admin-header .header-row { padding-top: 10px; padding-bottom: 10px; }
+.admin-header nav.primary a[aria-current='page'] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--bright-red); }
+.admin-who { font-size: 0.78rem; color: var(--fg-lo); }
+.admin-main { padding: 24px 0 60px; }
+.admin-main h1 { font-size: 1.4rem; font-weight: 800; margin: 0 0 4px; }
+.admin-main .lead { color: var(--fg-mid); margin: 0 0 18px; font-size: 0.9rem; }
+
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin: 0 0 16px; }
+.tabs a { padding: 9px 14px; font-size: 0.82rem; font-weight: 700; color: var(--fg-mid); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current='page'] { color: var(--fg); border-bottom-color: var(--bright-red); }
+.tabs .n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; font-size: 0.7rem; background: var(--surface-raised); border: 1px solid var(--border); text-align: center; }
+
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin: 0 0 16px; }
+.filters .field { margin: 0; min-width: 160px; }
+.filters .field.grow { flex: 1; min-width: 200px; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); background: var(--surface); }
+table.data { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.data th { text-align: left; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-lo); padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.data tr:last-child td { border-bottom: 0; }
+table.data a.title { font-weight: 700; color: var(--fg); text-decoration: none; }
+table.data a.title:hover { text-decoration: underline; }
+table.data .sub { color: var(--fg-lo); font-size: 0.76rem; margin-top: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+
+.mod-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .mod-grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { border: 1px solid var(--border); background: var(--surface); padding: 16px; margin-bottom: 16px; }
+.panel h2 { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-lo); margin: 0 0 12px; }
+.panel form + form { margin-top: 10px; }
+.panel .btn { width: 100%; }
+.panel details { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+.panel details summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; }
+.panel details[open] summary { margin-bottom: 10px; }
+.panel .field textarea { min-height: 80px; }
+.panel p.help { font-size: 0.78rem; color: var(--fg-lo); margin: 6px 0 0; }
+
+
+.history { list-style: none; margin: 0; padding: 0; font-size: 0.8rem; }
+.history li { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.history li:last-child { border-bottom: 0; }
+.history .when { color: var(--fg-lo); }
+.history .note { color: var(--fg-mid); display: block; overflow-wrap: anywhere; }
+
+.temp-password { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.2rem; font-weight: 700; letter-spacing: 0.08em; padding: 8px 12px; background: var(--surface-raised); border: 1px dashed var(--border); display: inline-block; user-select: all; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.row-actions form { display: inline-flex; gap: 6px; }
+.row-actions select { padding: 4px 6px; font-size: 0.76rem; background: var(--surface-raised); color: var(--fg); border: 1px solid var(--border); }
+.inactive { opacity: 0.55; }

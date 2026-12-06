@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { login, type LoginState } from '../../actions'
+import { login, type LoginState } from '@/app/actions'
 
 export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, { error: null, phone: '' })

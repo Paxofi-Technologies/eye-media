@@ -37,9 +37,9 @@
 .photo-list img, .photo-missing { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--surface); border: 1px solid var(--border); display: block; }
 .photo-state { color: var(--fg-mid); }
 .status-chip { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; padding: 3px 8px; border: 1px solid var(--border); text-transform: uppercase; white-space: nowrap; }
-.status-chip.published, .status-chip.approved { border-color: var(--success-fg); color: var(--success-fg); }
+.status-chip.published, .status-chip.approved, .status-chip.forwarded, .status-chip.resolved { border-color: var(--success-fg); color: var(--success-fg); }
 .status-chip.needs_info { border-color: var(--warning-fg); color: var(--warning-fg); }
-.status-chip.rejected { color: var(--fg-lo); }
+.status-chip.rejected, .status-chip.duplicate, .status-chip.spam { color: var(--fg-lo); }
 .report-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .report-list a { display: block; border: 1px solid var(--border); background: var(--surface); padding: 14px 16px; text-decoration: none; color: inherit; }
 .report-list a:hover { border-color: var(--fg-lo); }
@@ -48,3 +48,12 @@
 .report-list .meta { font-size: 0.78rem; color: var(--fg-lo); }
 .report-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 16px 0; }
 .report-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--border); }
+
+/* Messages between editors and the reporter (also used by staff pages). */
+.thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.thread li { border: 1px solid var(--border); border-left-width: 3px; background: var(--surface); padding: 10px 12px; }
+.thread li.citizen { border-left-color: var(--brand-red); }
+.thread li.staff { border-left-color: var(--fg-lo); }
+.thread li.internal { border-left-color: var(--warning-fg); background: color-mix(in srgb, var(--warning-fg) 5%, var(--surface)); }
+.thread .who { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; color: var(--fg-lo); text-transform: uppercase; margin-bottom: 4px; }
+.thread .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; }
