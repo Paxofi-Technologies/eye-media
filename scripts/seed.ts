@@ -1,6 +1,7 @@
 /**
- * Loads DEMO content so the platform can be reviewed before real content exists. Demo stories, people
- * and the YouTube clip are placeholders from the approved prototype — remove them before public launch.
+ * Loads DEMO content so the platform can be reviewed before real content exists. Demo stories and people are
+ * placeholders from the approved prototype — remove them before public launch. Demo videos have no media (they show
+ * as unavailable); the two demo live events carry placeholder Mux ids so the live layouts can be reviewed.
  * Categories are reference data and come from the migrations, not from here.
  *
  *   npm run db:seed                         # local dev: demo content + 5 demo staff logins
@@ -16,7 +17,9 @@ import * as schema from '../src/db/schema'
 import { hashPassword } from '../src/lib/password'
 import { describeError, runMigrations } from './migrate'
 
-const DEMO_YT = 'SlbyzVMQ44w' // public clip used by the prototype to demonstrate playback
+// Placeholder public playback ids for the two demo broadcasts: they look like Mux ids but play nothing.
+const DEMO_LIVE_A = 'DemoLiveAjah0000000000000000000000'
+const DEMO_LIVE_B = 'DemoLiveAssembly000000000000000000'
 
 const CONTENT_TABLES = ['audit_log', 'live_events', 'media_uploads', 'mux_events', 'eye_report_events', 'schedule_items', 'channel_slots', 'channel_fallback_items', 'moderation_reviews', 'videos']
 
@@ -168,7 +171,7 @@ async function main() {
       id: videoId,
       ...rest,
       categoryId: cat(category),
-      providerRef: DEMO_YT,
+      provider: 'mux',
       reporterName: reporter,
       reporterId: account?.id ?? null,
       status: 'published',
@@ -186,7 +189,7 @@ async function main() {
       id: danfo.id,
       slug: 'danfo-cashless-driver-interviews', title: 'Danfo cashless rollout — driver interviews',
       summary: 'Raw interviews with drivers at Ojota garage.', description: 'Raw interviews recorded with six danfo drivers about the cashless rollout.',
-      categoryId: cat('community-voices'), providerRef: DEMO_YT, durationSeconds: 295, location: 'Ikorodu Road, Lagos',
+      categoryId: cat('community-voices'), provider: 'mux', durationSeconds: 295, location: 'Ikorodu Road, Lagos',
       reporterName: 'Tunde Balogun', reporterId: personId('Tunde Balogun'), status: 'pending', createdAt: ago(0.2),
     })
   const ojota = { id: randomUUID(), title: 'Ojota flyover pothole complaint' }
@@ -196,7 +199,7 @@ async function main() {
       id: ojota.id,
       slug: 'ojota-flyover-pothole-complaint', title: 'Ojota flyover pothole complaint',
       description: 'Large pothole on the Ojota flyover causing cars to swerve into the next lane during rush hour.',
-      categoryId: cat('traffic-transport'), providerRef: DEMO_YT, durationSeconds: 140,
+      categoryId: cat('traffic-transport'), provider: 'mux', durationSeconds: 140,
       location: 'Ojota, Lagos', reporterName: 'Tunde Balogun', reporterId: personId('Tunde Balogun'), status: 'flagged', createdAt: ago(0.7),
     })
   const alaba = { id: randomUUID(), title: 'Alaba market generator incident, aftermath' }
@@ -206,13 +209,13 @@ async function main() {
       id: alaba.id,
       slug: 'alaba-market-generator-incident', title: 'Alaba market generator incident, aftermath',
       description: 'Footage of the aftermath of a generator explosion. Contains injured persons — check before publishing.',
-      categoryId: cat('public-safety'), providerRef: DEMO_YT, durationSeconds: 220, location: 'Alaba, Lagos',
+      categoryId: cat('public-safety'), provider: 'mux', durationSeconds: 220, location: 'Alaba, Lagos',
       reporterName: 'Chiamaka Obi', reporterId: personId('Chiamaka Obi'), status: 'pending', sensitive: true, createdAt: ago(1),
     })
   await db.insert(schema.videos).values({
     slug: 'laswa-ferry-safety-briefing-raw', title: 'LASWA ferry safety briefing — raw footage',
     description: 'Unedited footage of the LASWA press briefing on inland waterway safety.',
-    categoryId: cat('government-policy'), providerRef: DEMO_YT, durationSeconds: 552, location: 'Marina, Lagos Island',
+    categoryId: cat('government-policy'), provider: 'mux', durationSeconds: 552, location: 'Marina, Lagos Island',
     reporterName: 'Ngozi Fadipe', reporterId: personId('Ngozi Fadipe'), status: 'pending', createdAt: ago(2),
   })
   await db.insert(schema.moderationReviews).values({
@@ -232,19 +235,19 @@ async function main() {
     {
       id: randomUUID(), title: 'Flood watch: live from Ajah', status: 'live', featured: true,
       description: "Streaming from Eye Media's Ajah field desk as officials and volunteers coordinate access routes.",
-      categoryId: cat('environment-sanitation'), city: 'Lagos', venue: 'Ajah field desk', providerRef: DEMO_YT,
+      categoryId: cat('environment-sanitation'), city: 'Lagos', venue: 'Ajah field desk', muxPublicPlaybackId: DEMO_LIVE_A,
       startsAt: ago(0.5), startedAt: ago(0.5),
     },
     {
       id: randomUUID(), title: 'Lagos Assembly plenary: okada ban debate', status: 'live',
       description: 'Live from the Lagos State House of Assembly as lawmakers debate the proposed expansion of the okada ban.',
-      categoryId: cat('government-policy'), city: 'Lagos', venue: 'Alausa, Ikeja', providerRef: DEMO_YT,
+      categoryId: cat('government-policy'), city: 'Lagos', venue: 'Alausa, Ikeja', muxPublicPlaybackId: DEMO_LIVE_B,
       startsAt: ago(1), startedAt: ago(0.9),
     },
     {
       id: randomUUID(), title: 'LASWA briefing on inland waterway ferry safety', status: 'scheduled',
       description: 'Lagos State Waterways Authority briefs the press on new ferry safety rules.',
-      categoryId: cat('government-policy'), city: 'Lagos', venue: 'Marina', providerRef: DEMO_YT,
+      categoryId: cat('government-policy'), city: 'Lagos', venue: 'Marina', provider: 'mux',
       startsAt: new Date(base.getTime() + 1 * HOUR),
     },
     {
@@ -267,7 +270,7 @@ async function main() {
     {
       id: randomUUID(), title: 'Mile 12 market fire: live response coverage', status: 'ended',
       description: 'Live coverage as emergency services responded to the overnight fire.',
-      categoryId: cat('public-safety'), city: 'Lagos', venue: 'Mile 12', providerRef: DEMO_YT,
+      categoryId: cat('public-safety'), city: 'Lagos', venue: 'Mile 12', provider: 'mux',
       startsAt: ago(26), startedAt: ago(26), endedAt: ago(25.4), replayVideoId: replayOf('mile-12-market-fire-traders-count-losses'),
     },
     {

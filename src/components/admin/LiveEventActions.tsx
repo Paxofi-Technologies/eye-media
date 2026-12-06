@@ -33,7 +33,7 @@ export function LiveEventActions({
       {status === 'live' && <StatusButton id={id} status="ended" label="End stream" className="btn-ghost" back={back} />}
       {status === 'scheduled' && <StatusButton id={id} status="cancelled" label="Cancel" className="btn-ghost" back={back} />}
       {status === 'cancelled' && <StatusButton id={id} status="scheduled" label="Reschedule" className="btn-ghost" back={back} />}
-      {status === 'ended' && canMakeReplay && (event.recordingAssetId || event.providerRef) && (
+      {status === 'ended' && canMakeReplay && event.recordingAssetId && (
         <form action={createReplayFromEvent}>
           <input type="hidden" name="id" value={id} />
           <button className="btn btn-sm btn-approve" type="submit">

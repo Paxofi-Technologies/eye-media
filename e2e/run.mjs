@@ -33,7 +33,7 @@ const check = (name, cond) => { results.push(`${cond ? 'PASS' : 'FAIL'} ${name}`
 async function newPage(ctx) {
   const p = await ctx.newPage()
   p.on('console', (m) => {
-    if (m.type() === 'error' && !/ytimg|youtube|image\.mux\.com|mux-player|stream\.mux\.com|ERR_NAME_NOT_RESOLVED|ERR_BLOCKED_BY_CLIENT|ERR_TUNNEL_CONNECTION_FAILED|status of 404/.test(m.text())) errors.push(`${p.url()} :: ${m.text()}`) })
+    if (m.type() === 'error' && !/image\.mux\.com|mux-player|stream\.mux\.com|ERR_NAME_NOT_RESOLVED|ERR_BLOCKED_BY_CLIENT|ERR_TUNNEL_CONNECTION_FAILED|status of 404/.test(m.text())) errors.push(`${p.url()} :: ${m.text()}`) })
   p.on('pageerror', (e) => errors.push(`${p.url()} :: ${e.message}`))
   return p
 }
@@ -71,8 +71,9 @@ await p.goto(BASE + '/tv/third-mainland-bridge-gridlock-day-three')
 check('detail page has title', await p.getByRole('heading', { level: 1 }).innerText() === 'Third Mainland Bridge gridlock enters its third day as repairs continue')
 const ld = await p.locator('script[type="application/ld+json"]').count()
 check('detail has JSON-LD', ld === 1)
-await p.getByRole('button', { name: /^Play:/ }).click()
-check('click-to-play injects privacy-mode iframe', (await p.locator('iframe').getAttribute('src')).startsWith('https://www.youtube-nocookie.com/embed/SlbyzVMQ44w'))
+check('a video without media shows a notice, not a player', await p.locator('.player .unavailable').isVisible())
+const detailHtml = await p.content()
+check('no YouTube embeds or images anywhere (YouTube support removed)', !/youtube-nocookie|ytimg/.test(detailHtml) && !(await p.content()).includes('<iframe'))
 await p.screenshot({ path: `${OUT}/04-video-detail-desktop.png`, fullPage: true })
 
 // ---------- no public submissions on Eye TV ----------

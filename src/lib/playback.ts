@@ -1,5 +1,3 @@
-import { isYouTubeId } from './youtube'
-
 /** Mux playback ids are alphanumeric; validate before putting one in a URL. */
 const MUX_ID = /^[A-Za-z0-9]{8,100}$/
 export const isMuxId = (v: string | null | undefined): v is string => Boolean(v && MUX_ID.test(v))
@@ -7,7 +5,6 @@ export const isMuxId = (v: string | null | undefined): v is string => Boolean(v 
 /** What a player should load. Built on the server; the private id is only ever present as a signed token. */
 export type PlaybackSource =
   | { kind: 'none'; reason: 'missing' | 'processing' | 'errored' }
-  | { kind: 'youtube'; id: string }
   | { kind: 'upload'; id: string }
   | {
       kind: 'mux'
@@ -33,8 +30,4 @@ export function muxThumbnailUrl(
   else if (opts.width) params.set('width', String(opts.width))
   const q = params.toString()
   return `https://image.mux.com/${playbackId}/thumbnail.${opts.format ?? 'webp'}${q ? `?${q}` : ''}`
-}
-
-export function youTubeIdOf(provider: string | null | undefined, ref: string | null | undefined): string | null {
-  return (provider ?? 'youtube') === 'youtube' && isYouTubeId(ref ?? '') ? (ref as string) : null
 }

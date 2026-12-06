@@ -222,7 +222,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
       </Card>
     )
   } else if (!playable && data.state === 'live' && data.liveEventId) {
-    // The broadcast is on but has no stream the channel player can use (e.g. a YouTube-hosted event): send viewers to its page.
+    // The broadcast is on but has no stream the channel player can use yet: send viewers to its page.
     screen = (
       <Card kicker="Live now" title={data.title ?? 'Live coverage'}>
         <p>

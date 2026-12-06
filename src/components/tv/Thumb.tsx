@@ -1,7 +1,6 @@
-/* eslint-disable @next/next/no-img-element -- thumbnails are served directly by YouTube's image CDN */
+/* eslint-disable @next/next/no-img-element -- thumbnails are served directly by Mux's image CDN */
 import { formatDuration } from '@/lib/format'
-import { isMuxId, muxThumbnailUrl, youTubeIdOf } from '@/lib/playback'
-import { youTubeThumbnail } from '@/lib/youtube'
+import { isMuxId, muxThumbnailUrl } from '@/lib/playback'
 import { PlayIcon } from './PlayIcon'
 
 /** Thumbnail for public surfaces: only ever uses the public Mux playback id. */
@@ -13,8 +12,7 @@ export function thumbnailFor(v: {
 }): string | null {
   if (v.thumbnailUrl && v.thumbnailUrl.startsWith('https://')) return v.thumbnailUrl
   if (isMuxId(v.muxPublicPlaybackId)) return muxThumbnailUrl(v.muxPublicPlaybackId, { width: 640 })
-  const yt = youTubeIdOf(v.provider, v.providerRef)
-  return yt ? youTubeThumbnail(yt) : null
+  return null
 }
 
 export function Thumb({

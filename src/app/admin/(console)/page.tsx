@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- thumbnails are served by YouTube's image CDN */
+/* eslint-disable @next/next/no-img-element -- thumbnails are served by Mux's image CDN */
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { z } from 'zod'

@@ -36,10 +36,10 @@ describe('playbackForVideo', () => {
     expect(playbackForVideo({ ...base, mediaStatus: 'processing' }, { preview: true })).toEqual({ kind: 'none', reason: 'processing' })
     expect(playbackForVideo({ ...base, mediaStatus: 'errored' }, { preview: true })).toEqual({ kind: 'none', reason: 'errored' })
   })
-  it('keeps legacy YouTube and upload rows playing', () => {
-    expect(playbackForVideo({ provider: 'youtube', providerRef: 'SlbyzVMQ44w' }, { preview: false })).toEqual({ kind: 'youtube', id: 'SlbyzVMQ44w' })
+  it('keeps old file uploads playing; old YouTube rows no longer play', () => {
     expect(playbackForVideo({ provider: 'upload', providerRef: 'abc' }, { preview: false })).toEqual({ kind: 'upload', id: 'abc' })
-    expect(playbackForVideo({ provider: 'youtube', providerRef: 'not-an-id' }, { preview: false }).kind).toBe('none')
+    expect(playbackForVideo({ provider: 'youtube', providerRef: 'SlbyzVMQ44w' }, { preview: false })).toEqual({ kind: 'none', reason: 'missing' })
+    expect(playbackForVideo({ provider: 'youtube', providerRef: 'SlbyzVMQ44w' }, { preview: true }).kind).toBe('none')
   })
   it('rejects malformed Mux ids instead of putting them in URLs', () => {
     expect(playbackForVideo({ ...base, muxPublicPlaybackId: 'a/../b' }, { preview: false }).kind).toBe('none')
@@ -47,6 +47,9 @@ describe('playbackForVideo', () => {
 })
 
 describe('playbackForEvent', () => {
+  it('an old YouTube live event has nothing to play', () => {
+    expect(playbackForEvent({ provider: 'youtube', providerRef: 'SlbyzVMQ44w', status: 'live' }, { preview: false })).toEqual({ kind: 'none', reason: 'missing' })
+  })
   it('only exposes the public id while one exists; staff can preview privately', () => {
     const e = { provider: 'mux', providerRef: null, muxPublicPlaybackId: null, muxPrivatePlaybackId: PRIV, status: 'scheduled' }
     expect(playbackForEvent(e, { preview: false }).kind).toBe('none')
