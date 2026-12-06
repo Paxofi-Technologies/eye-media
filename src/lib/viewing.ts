@@ -135,3 +135,10 @@ export function concurrentByMinute(rows: ViewingRow[]): Map<number, number> {
   for (const r of rows) m.set(r.minute.getTime(), (m.get(r.minute.getTime()) ?? 0) + r.viewers)
   return m
 }
+
+/** Total watching time for display: minutes under an hour, then hours with one decimal ("45 min", "2.5 h"). */
+export function formatViewerTime(viewerMinutes: number): string {
+  if (viewerMinutes < 60) return `${viewerMinutes} min`
+  const h = Math.round((viewerMinutes / 60) * 10) / 10
+  return `${h.toLocaleString('en-NG', { maximumFractionDigits: 1 })} h`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { concurrentByMinute, KEY_GRACE_MS, MINUTE_MS, programmeStats, RecentItems, SID_PATTERN, ViewingTally } from './viewing'
+import { concurrentByMinute, formatViewerTime, KEY_GRACE_MS, MINUTE_MS, programmeStats, RecentItems, SID_PATTERN, ViewingTally } from './viewing'
 
 const T = Date.UTC(2026, 11, 5, 10, 0, 0)
 const prog = { title: 'Morning News', state: 'program' }
@@ -78,5 +78,17 @@ describe('reports', () => {
       [T, 10],
       [T + MINUTE_MS, 25],
     ])
+  })
+})
+
+describe('formatViewerTime', () => {
+  it('shows minutes under an hour and hours with one decimal above', () => {
+    expect(formatViewerTime(0)).toBe('0 min')
+    expect(formatViewerTime(1)).toBe('1 min')
+    expect(formatViewerTime(59)).toBe('59 min')
+    expect(formatViewerTime(60)).toBe('1 h')
+    expect(formatViewerTime(90)).toBe('1.5 h')
+    expect(formatViewerTime(8873)).toBe('147.9 h')
+    expect(formatViewerTime(600_000)).toBe('10,000 h')
   })
 })
