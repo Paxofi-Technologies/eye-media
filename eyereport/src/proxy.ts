@@ -1,0 +1,71 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { isHttps } from '@/lib/site'
+
+const CITIZEN_COOKIES = ['eye_citizen', '__Host-eye_citizen']
+
+// Read at runtime so one build serves staging and production.
+// Only upgrade sub-resources / send HSTS when the site is actually served over HTTPS.
+const HTTPS = isHttps()
+// Search engines may index the site only when explicitly enabled (production). Staging stays hidden.
+const INDEXING = process.env.SITE_INDEXING?.trim() === 'true'
+
+function contentSecurityPolicy(nonce: string) {
+  const dev = process.env.NODE_ENV === 'development'
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
+    // Inline style attributes cannot carry a nonce; style injection is low-risk compared to script.
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: blob:`,
+    `font-src 'self'`,
+    `connect-src 'self'${dev ? ' ws:' : ''}`,
+    `frame-src 'none'`,
+    `media-src 'self' blob:`,
+    `worker-src 'self' blob:`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `form-action 'self'`,
+    `frame-ancestors 'none'`,
+    HTTPS ? 'upgrade-insecure-requests' : '',
+  ]
+    .filter(Boolean)
+    .join('; ')
+}
+
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl
+
+  // Optimistic gate for account pages: every page still checks the session against the database.
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+    if (!CITIZEN_COOKIES.some((name) => request.cookies.has(name))) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = `?next=${encodeURIComponent(pathname + search)}`
+      return NextResponse.redirect(url)
+    }
+  }
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
+  const csp = contentSecurityPolicy(nonce)
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-nonce', nonce)
+  requestHeaders.set('Content-Security-Policy', csp)
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  response.headers.set('Content-Security-Policy', csp)
+  if (HTTPS) response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+  if (!INDEXING || pathname.startsWith('/dashboard') || pathname.startsWith('/admin')) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  return response
+}
+
+export const config = {
+  matcher: [
+    {
+      source: '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)',
+      missing: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
+  ],
+}

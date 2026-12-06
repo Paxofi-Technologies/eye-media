@@ -74,3 +74,65 @@ jobs:
           path: screenshots/
           retention-days: 14
 
+
+  eyereport:
+    # EyeReport (report.eyemedia.ng): its own app in eyereport/, with its own database.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: eyereport
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: eyereport
+          MARIADB_USER: eyereport
+          MARIADB_PASSWORD: eyereport_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATABASE_URL: mysql://eyereport:eyereport_ci@127.0.0.1:3306/eyereport
+      SITE_URL: http://localhost:3100
+      IP_HASH_SECRET: ci-only-not-a-secret-0123456789abcdef
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: eyereport/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Migrations are in sync with the schema
+        run: |
+          npx drizzle-kit generate --name ci-check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::eyereport/src/db/schema.ts changed without a migration. Run 'npm run db:generate' in eyereport/ and commit eyereport/drizzle/."
+            git status --porcelain drizzle
+            exit 1
+          fi
+      - name: Migrate
+        run: npm run db:migrate
+      - name: Build
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyereport-screenshots
+          path: eyereport/screenshots/
+          retention-days: 14
