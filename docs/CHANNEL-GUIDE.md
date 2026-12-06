@@ -41,7 +41,7 @@ To take a video off the air quickly: open it and press **Withdraw from the chann
 ## 5. Audience figures
 **Admin → Channel audience** (`/admin/audience`; admins, editors and media managers) shows, for any day in Lagos time:
 - **Watching now:** viewers in the last full minute (today only; figures arrive within about 15 seconds).
-- **Peak viewers** and when the peak was, **viewer-hours**, and how many items had viewers.
+- **Peak viewers** and when the peak was, **total watching time** (all viewers together: minutes under an hour, then hours), and how many items had viewers.
 - **Per programme:** each airing with the minutes it was watched, *viewer-minutes* (one viewer watching one minute = 1), *peak* (most viewers in any minute) and *average* (over the minutes it had viewers). Fallback items and live events are listed too.
 - **Per hour:** peak viewers and viewer-minutes for each hour.
 

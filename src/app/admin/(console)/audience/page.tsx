@@ -4,7 +4,7 @@ import { Restricted } from '@/components/admin/Restricted'
 import { requireStaff } from '@/lib/auth'
 import { addDays, formatHm, lagosDateString, lagosDateToStart } from '@/lib/channel-core'
 import { can } from '@/lib/rbac'
-import { concurrentByMinute, MINUTE_MS, minuteOf, programmeStats } from '@/lib/viewing'
+import { concurrentByMinute, formatViewerTime, MINUTE_MS, minuteOf, programmeStats } from '@/lib/viewing'
 import { viewingBetween } from '@/lib/viewing-store'
 
 export const metadata: Metadata = { title: 'Channel audience' }
@@ -103,8 +103,8 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
           <div className="l">Peak viewers{peakAt != null ? ` at ${formatHm(new Date(peakAt))}` : ''}</div>
         </div>
         <div className="stat-card">
-          <div className="n">{n(Math.round(viewerMinutes / 60))}</div>
-          <div className="l">Viewer-hours</div>
+          <div className="n">{formatViewerTime(viewerMinutes)}</div>
+          <div className="l">Total watching time</div>
         </div>
         <div className="stat-card">
           <div className="n">{n(programmes.length)}</div>
