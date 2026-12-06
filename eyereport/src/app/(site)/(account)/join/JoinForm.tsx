@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
-import { join, type JoinState } from '../../actions'
+import { join, type JoinState } from '@/app/actions'
 
 const initial: JoinState = { error: null, fields: {}, values: { name: '', phone: '', email: '' } }
 

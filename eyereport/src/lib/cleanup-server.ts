@@ -21,4 +21,5 @@ export async function removeAbandonedUploads(now = new Date()) {
   // Expired sign-in codes and sessions.
   await db.delete(schema.citizenCodes).where(lt(schema.citizenCodes.expiresAt, now))
   await db.delete(schema.citizenSessions).where(lt(schema.citizenSessions.expiresAt, now))
+  await db.delete(schema.staffSessions).where(lt(schema.staffSessions.expiresAt, now))
 }

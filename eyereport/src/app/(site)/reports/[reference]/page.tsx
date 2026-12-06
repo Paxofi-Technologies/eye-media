@@ -5,16 +5,26 @@ import { requireCitizen } from '@/lib/citizen-auth'
 import { formatLagos } from '@/lib/format'
 import { STATUS_HELP, STATUS_LABEL } from '@/lib/report-validation'
 import { myReport } from '@/lib/reports'
+import { citizenMessages } from '@/lib/staff-reports'
+import { replyToEditor } from './actions'
 
 export const metadata: Metadata = { title: 'My report', robots: { index: false, follow: false } }
 
-export default async function ReportPage({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ sent?: string }> }) {
+export default async function ReportPage({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ sent?: string; reply?: string }> }) {
   const { reference } = await params
   const me = await requireCitizen(`/reports/${encodeURIComponent(reference)}`)
   if (!/^ER-[0-9A-Z]{6}$/.test(reference)) notFound()
   const report = await myReport(me.id, reference)
   if (!report) notFound()
-  const { sent } = await searchParams
+  const { sent, reply } = await searchParams
+  const messages = await citizenMessages(report.id)
+  const REPLY: Record<string, [string, string]> = {
+    sent: ['success', 'Thank you. Your reply has been sent to the editor.'],
+    empty: ['error', 'Write your reply first.'],
+    too_many: ['error', 'You have sent many replies. Please wait an hour.'],
+    closed: ['error', 'This report is no longer waiting for details from you.'],
+  }
+  const replyNotice = reply ? REPLY[reply] : undefined
 
   return (
     <div className="wrap narrow section-pad">
@@ -40,15 +50,50 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         </span>
       </div>
 
-      <div className="alert alert-info">
+      <div className="alert alert-info" data-testid="status-help">
         {STATUS_HELP[report.status]}
-        {report.statusMessage && (
+        {report.statusMessage && messages.length === 0 && (
           <>
             <br />
             <strong>Message from the editor:</strong> {report.statusMessage}
           </>
         )}
       </div>
+
+      {replyNotice && (
+        <div className={`alert alert-${replyNotice[0]}`} role={replyNotice[0] === 'error' ? 'alert' : 'status'} data-testid="reply-notice">
+          {replyNotice[1]}
+        </div>
+      )}
+
+      {messages.length > 0 && (
+        <section aria-label="Messages" style={{ marginBottom: 20 }}>
+          <h2 className="related-head">Messages</h2>
+          <ol className="thread" data-testid="messages">
+            {messages.map((m) => (
+              <li key={m.id} className={m.author}>
+                <div className="who">
+                  {m.author === 'citizen' ? 'You' : 'EyeReport editor'} · {formatLagos(m.createdAt)}
+                </div>
+                <div className="body">{m.body}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {report.status === 'needs_info' && (
+        <form action={replyToEditor} id="reply" className="form-card" style={{ marginBottom: 24 }}>
+          <input type="hidden" name="reference" value={report.reference} />
+          <div className="field">
+            <label htmlFor="reply-text">Your reply to the editor</label>
+            <textarea id="reply-text" name="reply" required maxLength={2000} placeholder="Answer the editor's questions. Do not include other people's phone numbers or addresses." />
+          </div>
+          <button className="btn btn-primary" type="submit">
+            Send reply
+          </button>
+        </form>
+      )}
 
       <dl className="details" style={{ marginBottom: 20 }}>
         <div>

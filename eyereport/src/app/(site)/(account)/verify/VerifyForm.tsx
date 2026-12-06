@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { resend, verify, type VerifyState } from '../../actions'
+import { resend, verify, type VerifyState } from '@/app/actions'
 
 const initial: VerifyState = { error: null, notice: null, expired: false }
 

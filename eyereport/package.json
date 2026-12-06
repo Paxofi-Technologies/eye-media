@@ -12,6 +12,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
+    "mail:test": "tsx scripts/mail-test.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
     "build:cpanel": "node scripts/build-cpanel.mjs",
     "test:e2e": "node scripts/e2e.mjs"
   },

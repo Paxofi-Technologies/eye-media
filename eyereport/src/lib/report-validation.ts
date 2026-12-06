@@ -105,6 +105,10 @@ export const STATUS_LABEL: Record<string, string> = {
   approved: 'Approved',
   published: 'Published',
   rejected: 'Not published',
+  duplicate: 'Already reported',
+  spam: 'Not accepted',
+  forwarded: 'Passed to the authorities',
+  resolved: 'Resolved',
 }
 
 export const STATUS_HELP: Record<string, string> = {
@@ -114,4 +118,8 @@ export const STATUS_HELP: Record<string, string> = {
   approved: 'Your report has been approved and will be published shortly.',
   published: 'Your report is published.',
   rejected: 'After review, your report was not published.',
+  duplicate: 'Someone else has already reported this. We are following it up there.',
+  spam: 'This report was not accepted.',
+  forwarded: 'Your report is published and we have passed it to the authority responsible.',
+  resolved: 'The problem you reported has been dealt with. Thank you.',
 }

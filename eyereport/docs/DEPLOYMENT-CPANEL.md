@@ -18,8 +18,9 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    | `DATABASE_URL` | `mysql://USER:PASSWORD@localhost:3306/DATABASE` (see the note below on special characters) |
    | `SITE_URL` | `https://reports.eyemedia.ng` |
    | `IP_HASH_SECRET` | 64 random characters, **different from Eye TV's** (`openssl rand -hex 32`) |
-   | `SMTP_HOST` | e.g. `mail.eyemedia.ng` |
+   | `SMTP_HOST` | `localhost` (the mail server on the same cPanel account; see the email note below) |
    | `SMTP_PORT` | `465` |
+   | `SMTP_TLS_SERVERNAME` | `mail.eyemedia.ng` (the name on the mail server's certificate) |
    | `SMTP_USER` | `no-reply@eyemedia.ng` |
    | `SMTP_PASS` | the mailbox password |
    | `MAIL_FROM` | `EyeReport <no-reply@eyemedia.ng>` |
@@ -32,6 +33,12 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    `:` → `%3A`, `%` → `%25`, `&` → `%26`, `+` → `%2B`), or simplest, give the database user a new password made of letters and
    numbers only (cPanel → MySQL Databases → Change Password), at least 24 characters long.
 
+   **Email.** Sending through `localhost` works even when the host blocks outgoing mail connections, or when
+   `mail.eyemedia.ng` goes through Cloudflare (Cloudflare does not pass email). `SMTP_TLS_SERVERNAME` keeps the
+   connection checked against the real certificate. After saving, run **eyereport:mail-test** under *Run JS script*:
+   it sends a test email to the no-reply mailbox (or to `MAIL_TEST_TO` if you set it) and says exactly what is
+   wrong if it fails.
+
    If cPanel says it **skipped an environment variable** when you save or run a script, one name or value was not accepted.
    Check every name is spelled exactly as above (capital letters, underscores, no spaces) and no value has a line break.
 
@@ -41,6 +48,13 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    Include this folder in your cPanel backups. (Photos move to Cloudflare R2 once that account exists, D28.)
 
    Leave `SITE_INDEXING` unset until the lawyer has approved the terms (D18).
+
+7. **First administrator** (once): add `ADMIN_EMAIL` (your work email) and `ADMIN_NAME` under Environment variables,
+   **Save**, then *Run JS script* → **eyereport:create-admin**. It prints a **one-time password**. Open
+   `https://reports.eyemedia.ng/admin/login`, sign in with it and choose your own password (at least 12 characters).
+   Then **delete** `ADMIN_EMAIL` and `ADMIN_NAME` and Save. Add editors and moderators from **Staff** in the staff area;
+   each gets a one-time password to pass on in person or by phone. If every administrator is ever locked out, run
+   the same script again: it gives that account a new one-time password.
 
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
@@ -52,10 +66,14 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 ## If something goes wrong
 | What you see | Likely cause | Fix |
 |---|---|---|
-| “We could not send the email just now” | SMTP settings wrong, or the mailbox password changed | Check `SMTP_*` and `MAIL_FROM`, restart. The exact reason is in `stderr.log` (`[eyereport] email not sent`). |
+| “We could not send the email just now” | SMTP settings wrong, or the mailbox password changed | Run **eyereport:mail-test** under *Run JS script*: it names the problem and the fix. The same reason is in `stderr.log` (`[eyereport] email not sent`). |
+| Mail test says the certificate does not match | `SMTP_HOST` is `localhost` but `SMTP_TLS_SERVERNAME` is missing or wrong | Set `SMTP_TLS_SERVERNAME=mail.eyemedia.ng`. If it still fails, use the server name from cPanel's *General Information* panel instead. |
+| Mail test says the login was refused | Wrong mailbox password, or `SMTP_USER` is not the full address | Reset the password in **Email Accounts** and update `SMTP_PASS`. |
 | 503 on every page | Wrong Node.js version, or database settings wrong | `stderr.log` in the app folder says which. Node.js must be **22**. For the database, `stderr.log` shows `database setup failed` with the reason. |
 | *eyereport:migrate* says `Invalid URL` or “DATABASE_URL is not a valid address” | A special character in the database password | See the note on special characters in step 5. |
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
 | “Photo upload is not available yet” on the report form | `STORAGE_DIR` is not set | Create the folder (step 6), set `STORAGE_DIR`, restart. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
+| *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
+| Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |

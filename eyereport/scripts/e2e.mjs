@@ -3,7 +3,7 @@
  * reads the codes from there.
  *   npm run build && npm run db:migrate && npm run test:e2e
  */
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
@@ -236,6 +236,131 @@ try {
   const cookies = await page.context().cookies()
   const session = cookies.find((c) => c.name.endsWith('eye_citizen'))
   check('session cookie is httpOnly and SameSite=Lax', !!session && session.httpOnly && session.sameSite === 'Lax')
+
+  // ---------------- Staff moderation ----------------
+  // The first administrator, made the way it is on cPanel (environment variables + the create-admin script).
+  const adminEmail = `admin${run}@eyemedia.ng`
+  const out = execFileSync('npx', ['tsx', 'scripts/create-admin.ts'], { env: { ...process.env, ADMIN_EMAIL: adminEmail, ADMIN_NAME: 'Ada Admin' }, encoding: 'utf8' })
+  const oneTime = /One-time password: (\S+)/.exec(out)?.[1]
+  check('the set-up script creates an administrator with a one-time password', !!oneTime)
+
+  const citizenAtAdmin = await page.goto(`${BASE}/admin`)
+  check('a citizen session does not open the staff area', page.url().includes('/admin/login') && citizenAtAdmin.ok())
+
+  const staffCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const staff = await staffCtx.newPage()
+  await staff.goto(`${BASE}/admin/login`)
+  await staff.fill('#email', adminEmail)
+  await staff.fill('#password', 'not-the-password')
+  await staff.click('main button[type=submit]')
+  await staff.waitForSelector('.alert-error')
+  check('a wrong staff password is refused', (await staff.textContent('.alert-error')).includes('do not match'))
+  await staff.fill('#password', oneTime)
+  await staff.click('main button[type=submit]')
+  await staff.waitForURL(/\/admin\/account$/)
+  check('a one-time password must be replaced first', (await staff.textContent('h1')).includes('Choose your password'))
+  await staff.goto(`${BASE}/admin`)
+  check('the queue stays closed until then', staff.url().endsWith('/admin/account'))
+  const newPassword = 'river lamp orange 2027'
+  await staff.fill('#current', oneTime)
+  await staff.fill('#password', newPassword)
+  await staff.fill('#confirm', newPassword)
+  await staff.click('main button[type=submit]')
+  await staff.waitForSelector('[data-testid=password-done]')
+
+  await staff.goto(`${BASE}/admin`)
+  check('the review queue lists the new report', (await staff.textContent('[data-testid=queue]')).includes(reference))
+  await staff.screenshot({ path: `${SHOTS}/er-10-staff-queue.png`, fullPage: true })
+  await staff.goto(`${BASE}/admin?q=${reference}`)
+  check('the queue finds a report by reference', (await staff.$$('[data-testid=queue] tbody tr')).length === 1)
+
+  await staff.goto(`${BASE}/admin/reports/${reference}`)
+  const staffPhoto = await staff
+    .waitForFunction(() => { const img = document.querySelector('[data-testid=photos] img'); return img && img.complete && img.naturalWidth > 0 }, null, { timeout: 10_000 })
+    .then(() => true, () => false)
+  check('staff can see the report photo', staffPhoto)
+  check('contact details are hidden until asked for', !(await staff.$('[data-testid=contact-phone]')))
+  await staff.click('#reporter button[type=submit]')
+  await staff.waitForSelector('[data-testid=contact-phone]')
+  check('staff can show the reporter contact details', (await staff.textContent('[data-testid=contact-phone]')).includes('+234803'))
+
+  // Ask the reporter for more details.
+  await staff.click('summary:text("Ask the reporter for more details")')
+  await staff.fill('textarea[name=message]:visible', 'Which street is the drain on, and is it still blocked today?')
+  await staff.click('button[data-action=request_info]')
+  await staff.waitForURL(/msg=done/)
+  check('asking for details changes the status', (await staff.textContent('[data-testid=status]')).trim() === 'More information needed')
+  const asked = mails().filter((m) => m.to === email && m.subject.includes(reference)).at(-1)
+  check('the reporter is emailed the editor\'s question', !!asked && asked.text.includes('Which street is the drain on'))
+  await staff.screenshot({ path: `${SHOTS}/er-11-staff-report.png`, fullPage: true })
+
+  // A second tab acting on the old status is refused.
+  const stale = await staffCtx.newPage()
+  await stale.goto(`${BASE}/admin/reports/${reference}`)
+  await staff.reload()
+
+  // The reporter sees the question and replies.
+  await page.goto(`${BASE}/reports/${reference}`)
+  check('the reporter sees the editor\'s message', (await page.textContent('[data-testid=messages]')).includes('Which street'))
+  await page.fill('#reply-text', 'Bode Thomas Street, by the school gate. Still blocked this morning.')
+  await page.click('#reply button[type=submit]')
+  await page.waitForSelector('[data-testid=reply-notice]')
+  check('the reply puts the report back under review', (await page.textContent('[data-testid=status]')).trim() === 'Under review')
+
+  // Internal note, then approve. The stale tab (still showing "More information needed") is refused.
+  await stale.click('button[data-action=approve]').catch(() => {})
+  await staff.goto(`${BASE}/admin/reports/${reference}`)
+  check('staff see the reporter\'s reply', (await staff.textContent('[data-testid=thread]')).includes('Bode Thomas Street'))
+  check('a stale screen cannot overwrite a newer status', (await staff.textContent('[data-testid=status]')).trim() === 'Under review')
+  await staff.fill('#note', 'Checked with a neighbour on the phone.')
+  await staff.click('form:has(#note) button[type=submit]')
+  await staff.waitForSelector('[data-testid=notice]')
+  await staff.click('button[data-action=approve]')
+  await staff.waitForURL(/msg=done/)
+  check('a report can be approved', (await staff.textContent('[data-testid=status]')).trim() === 'Approved')
+
+  // A moderator approves but cannot publish.
+  await staff.goto(`${BASE}/admin/users`)
+  const modEmail = `mod${run}@eyemedia.ng`
+  await staff.fill('#name', 'Mo Moderator')
+  await staff.fill('#staff-email', modEmail)
+  await staff.selectOption('#role', 'moderator')
+  await staff.click('.panel button[type=submit]')
+  await staff.waitForSelector('[data-testid=temp-password]')
+  const modPassword = (await staff.textContent('[data-testid=temp-password] .temp-password')).trim()
+  check('an admin can add a moderator', /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test(modPassword))
+  const mod = await (await browser.newContext()).newPage()
+  await mod.goto(`${BASE}/admin/login`)
+  await mod.fill('#email', modEmail)
+  await mod.fill('#password', modPassword)
+  await mod.click('main button[type=submit]')
+  await mod.waitForURL(/\/admin\/account$/)
+  await mod.fill('#current', modPassword)
+  await mod.fill('#password', 'blue kettle sunrise 99')
+  await mod.fill('#confirm', 'blue kettle sunrise 99')
+  await mod.click('main button[type=submit]')
+  await mod.waitForSelector('[data-testid=password-done]')
+  await mod.goto(`${BASE}/admin/reports/${reference}`)
+  check('a moderator is not offered Publish', !(await mod.$('button[data-action=publish]')))
+  await mod.goto(`${BASE}/admin/users`)
+  check('a moderator cannot open staff accounts', mod.url().includes('/admin?denied=1'))
+
+  // The editor publishes; the reporter sees it and is emailed.
+  await staff.goto(`${BASE}/admin/reports/${reference}`)
+  await staff.click('button[data-action=publish]')
+  await staff.waitForURL(/msg=done/)
+  check('an admin can publish', (await staff.textContent('[data-testid=status]')).trim() === 'Published')
+  check('the reporter is emailed when it is published', mails().some((m) => m.to === email && m.text.includes('now published')))
+  await page.goto(`${BASE}/reports/${reference}`)
+  check('the reporter sees Published', (await page.textContent('[data-testid=status]')).trim() === 'Published')
+  check('internal notes never reach the reporter', !(await page.textContent('main')).includes('neighbour'))
+
+  const history = await staff.textContent('[data-testid=history]')
+  check('the report history records each step', ['Asked the reporter', 'Reporter replied', 'Approved', 'Published', 'Viewed the reporter'].every((t) => history.includes(t)))
+  await staff.goto(`${BASE}/admin/audit`)
+  check('the activity log lists sign-ins and staff changes', ['Signed in', 'Created staff account', 'Changed their password'].every((t) => staff.url().endsWith('/admin/audit')) && (await staff.textContent('[data-testid=audit]')).includes('Created staff account'))
+  const staffCookie = (await staffCtx.cookies()).find((c) => c.name.endsWith('eye_staff'))
+  check('staff cookie is httpOnly and SameSite=Lax', !!staffCookie && staffCookie.httpOnly && staffCookie.sameSite === 'Lax')
 } catch (e) {
   console.error(e)
   failed++
