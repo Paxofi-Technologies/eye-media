@@ -10,7 +10,7 @@
 | Forged requests | Server actions are checked by Next.js (origin must match). JSON endpoints refuse other sites (`Origin` check). Webhooks from Mux and EyeReport need a valid signature (HMAC, with a time limit). |
 | Browser hardening | A strict Content Security Policy with a new nonce per response (no inline or injected scripts), no framing, `nosniff`, a strict referrer policy, camera, microphone and location turned off, HSTS over HTTPS. |
 | Private media | Unpublished and channel-only videos have only signed Mux playback ids. Public pages never contain them (checked by the tests). Channel passes expire soon after the programme. |
-| Personal data | Visitor addresses are stored only as salted hashes, for rate limiting. Audience figures are counts only. EyeReport hand-offs refuse citizen details. |
+| Personal data | Visitor addresses are stored only as salted hashes, for rate limiting. Audience figures are counts only. EyeReport hand-offs refuse citizen details. Rejected videos and their media are deleted 90 days after rejection; the audit entry is kept (D22). |
 | Staff area | Never cached (`no-store`), never indexed, and signed-out visitors are sent to the login page. Staging is closed to search engines. |
 | Files | Only the app's pages are served: configuration, logs, source and migrations are not reachable (checked against staging). |
 | Dependencies | `npm audit` (production packages): no known vulnerabilities on 6 Dec 2026. |

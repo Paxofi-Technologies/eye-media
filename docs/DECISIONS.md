@@ -97,7 +97,7 @@ target backend, Vite removed) was approved by the owner on 10 Oct 2026. See [ARC
 - It limits how long footage that may show people or sensitive scenes is kept.
 - 90 days still allows appeals and corrections.
 
-**Status:** to be built after approval (one small PR).
+**Status:** built (Dec 2026). The job runs 5 minutes after the app starts and then every 6 hours. Each deletion appears in *Audit & History* as *Deleted (rejected, retention period over)*, by *Eye TV (automatic clean-up)*. If Mux can't delete the media at that moment, the video is kept and tried again next time.
 
 ### D23 — Capacity for the 2027 election
 **Decision:**
