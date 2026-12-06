@@ -118,7 +118,7 @@ export function VideoForm({
                 : v.provider === 'youtube' && v.providerRef
                   ? 'Current video: an old YouTube video, which no longer plays on Eye TV. Upload the file to replace it.'
                   : v.provider === 'upload'
-                    ? 'Current video: a file stored on this server (legacy). Upload the file again to move it to Mux.'
+                    ? 'Current video: an old file from before Mux, which no longer plays. Upload the file again to replace it.'
                     : 'No video yet.'}
           </p>
           {canEdit && v?.status === 'published' ? (

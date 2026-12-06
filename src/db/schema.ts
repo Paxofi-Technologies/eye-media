@@ -80,8 +80,8 @@ export const videoCategories = mysqlTable('video_categories', {
   sortOrder: int('sort_order').notNull().default(0),
 })
 
-// 'mux' is the platform. 'youtube' and 'upload' are older values kept so existing rows stay valid: 'upload' files
-// still play (if MEDIA_DIR is kept), 'youtube' videos no longer play and show as unavailable until replaced.
+// 'mux' is the platform. 'youtube' and 'upload' are older values kept so existing rows stay valid; neither plays any
+// more (both were removed) and such videos show as unavailable until a file is uploaded to Mux.
 export const VIDEO_PROVIDERS = ['youtube', 'upload', 'mux'] as const
 export const MEDIA_STATUSES = ['ready', 'processing', 'errored'] as const
 
@@ -102,7 +102,7 @@ export const videos = mysqlTable(
     categoryId: ref('category_id').references(() => videoCategories.id, { onDelete: 'set null' }),
     source: mysqlEnum('source', ['staff', 'eye_report']).notNull().default('staff'),
     // Mux for everything new. 'youtube' and 'upload' rows are older content: 'youtube' no longer plays.
-    // 'upload' = a file uploaded to Eye TV (MEDIA_DIR); provider_ref is then the media_uploads id.
+    // 'upload' = an old file stored on the server before Mux (no longer served); provider_ref was the media_uploads id.
     provider: mysqlEnum('provider', VIDEO_PROVIDERS).notNull().default('mux'),
     providerRef: varchar('provider_ref', { length: 64 }),
     // Mux: the asset plus its two playback ids. The private (signed) id exists from upload and is only
@@ -160,7 +160,7 @@ export const moderationReviews = mysqlTable(
 
 /**
  * Direct uploads to Mux started by staff and reporters (video registry).
- * Files live under MEDIA_DIR, outside the app folder, keyed by id; only the token *hash* is stored.
+ * The file goes straight from the browser to Mux; only the upload token's *hash* is stored here.
  */
 export const mediaUploads = mysqlTable(
   'media_uploads',

@@ -44,15 +44,6 @@ export function Player({
     )
   }
 
-  if (source.kind === 'upload') {
-    return (
-      <div className="player">
-        {/* Legacy files uploaded before Mux. preload="metadata" fetches only the first bytes until play. */}
-        <video src={`/media/${source.id}`} controls playsInline preload="metadata" aria-label={title} />
-      </div>
-    )
-  }
-
   const poster = muxThumbnailUrl(source.playbackId, source.token ? { token: source.thumbnailToken } : { width: 1280 })
   const isLive = live ?? (source.kind === 'mux' && source.live)
 

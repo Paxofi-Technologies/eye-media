@@ -1,6 +1,5 @@
 import 'server-only'
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import path from 'node:path'
 import { and, eq, inArray, lt } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import type { MediaUpload } from '@/db/schema'
@@ -191,20 +190,4 @@ export async function claimUpload(
     .set({ status: 'attached' })
     .where(and(eq(schema.mediaUploads.id, id), eq(schema.mediaUploads.status, 'complete')))
   return res.affectedRows === 1 ? (row as MediaUpload & { muxAssetId: string }) : null
-}
-
-/* ------------------------------------------------------------------ */
-/* Legacy: files uploaded to the server before Mux. Read-only; remove once none are left.        */
-/* ------------------------------------------------------------------ */
-
-export function legacyUploadPath(id: string): string | null {
-  const dir = process.env.MEDIA_DIR?.trim()
-  if (!dir || !UUID.test(id)) return null
-  return path.join(path.resolve(dir), 'videos', id)
-}
-
-export async function getLegacyUploadMeta(id: string) {
-  if (!UUID.test(id)) return null
-  const row = await db.query.mediaUploads.findFirst({ where: eq(schema.mediaUploads.id, id) })
-  return row && !row.muxUploadId ? row : null
 }
