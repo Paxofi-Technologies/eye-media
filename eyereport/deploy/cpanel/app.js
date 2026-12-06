@@ -12,7 +12,15 @@
  * On boot we apply pending database migrations, then hand over to the Next.js server.
  * Passenger intercepts listen(), so the port does not matter on cPanel.
  */
-const path = require('node:path')
+const path = require('path')
+
+// cPanel's Node.js selector can default to a very old version; Next.js 16 needs 22.
+const major = Number(process.versions.node.split('.')[0])
+if (major < 22) {
+  console.error('[eyereport] Node.js ' + process.versions.node + ' is too old. In cPanel → Setup Node.js App, set Node.js version to 22, save, then restart.')
+  process.exit(1)
+}
+
 
 process.env.NODE_ENV = 'production'
 process.env.PORT = process.env.PORT || '3000'
