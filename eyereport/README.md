@@ -1,6 +1,6 @@
 # EyeReport
 
-Citizen reporting platform of Eye Media Group, at **report.eyemedia.ng**. A separate app from Eye TV (decision D30)
+Citizen reporting platform of Eye Media Group, at **reports.eyemedia.ng**. A separate app from Eye TV (decision D30)
 with its own database, built in this folder of the eye-media repository.
 
 - Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) (D24 onwards)
