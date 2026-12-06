@@ -159,6 +159,7 @@ Every *Run JS script* command and the app itself print the real database error (
 
 - Node.js **22+**, and MySQL 8 or MariaDB 10.6+.
 - **Videos** are stored, converted and delivered by Mux (up to 500MB per upload), so they do not use cPanel disk space or bandwidth. Old files from before Mux (if `MEDIA_DIR` is still set) stay playable and should be backed up with the database.
-- One app process. Login rate limits are kept in memory, which is fine on cPanel. Before running several processes on a VPS, they must move to Redis.
+- One app process. Login and viewing-beat rate limits, the short data cache and audience counting are kept in memory, which is fine on cPanel. Several processes also work (caches catch up within seconds; counts add up), but rate limits then apply per process.
+- **Capacity and caching:** see the *Caching and load guide* (`docs/PERFORMANCE.md`) for what is cached, load-test results and how many viewers to expect on shared hosting.
 - Password hashing uses a prebuilt Linux x64 module, which works on standard cPanel/CloudLinux servers.
 - **Moving to a VPS later:** copy the same release folder, run `node app.js` behind Nginx with pm2 or systemd, and set the same variables. The data moves with `mysqldump`. No code changes are needed.

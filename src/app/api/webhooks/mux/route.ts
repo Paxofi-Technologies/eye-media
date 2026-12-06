@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from '@/lib/revalidate'
 import { db, schema } from '@/db'
 import { handleMuxEvent } from '@/lib/mux-webhook'
 import { verifyWebhookSignature } from '@/lib/mux-security'

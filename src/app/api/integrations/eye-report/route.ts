@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from '@/lib/revalidate'
 import { jsonError } from '@/lib/http'
 import { importEyeReportVideo } from '@/lib/eye-report'
 import { eyeReportPayloadSchema } from '@/lib/eye-report-schema'

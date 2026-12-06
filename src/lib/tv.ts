@@ -2,6 +2,7 @@ import 'server-only'
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, like, lt, ne, notInArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/mysql-core'
 import { db, schema } from '@/db'
+import { cached } from './data-cache'
 
 const { videos, videoCategories: cats } = schema
 
@@ -49,7 +50,7 @@ function cardQuery() {
   return db.select(cardColumns).from(videos).leftJoin(cats, eq(cats.id, videos.categoryId))
 }
 
-export async function getCategoriesWithCounts() {
+async function getCategoriesWithCountsQuery() {
   return db
     .select({
       id: cats.id,
@@ -63,11 +64,11 @@ export async function getCategoriesWithCounts() {
     .orderBy(asc(cats.sortOrder), asc(cats.name))
 }
 
-export async function getCategories() {
+async function getCategoriesQuery() {
   return db.select().from(cats).orderBy(asc(cats.sortOrder), asc(cats.name))
 }
 
-export async function getFeatured(): Promise<VideoCard | null> {
+async function getFeaturedQuery(): Promise<VideoCard | null> {
   const rows = await cardQuery()
     .where(and(isPublished, eq(videos.featured, true)))
     .orderBy(desc(videos.publishedAt))
@@ -75,21 +76,21 @@ export async function getFeatured(): Promise<VideoCard | null> {
   return rows[0] ?? null
 }
 
-export async function getLatest(limit: number, excludeId?: string): Promise<VideoCard[]> {
+async function getLatestQuery(limit: number, excludeId?: string): Promise<VideoCard[]> {
   return cardQuery()
     .where(excludeId ? and(isPublished, ne(videos.id, excludeId)) : isPublished)
     .orderBy(desc(videos.publishedAt))
     .limit(limit)
 }
 
-export async function getEditorsPicks(limit: number): Promise<VideoCard[]> {
+async function getEditorsPicksQuery(limit: number): Promise<VideoCard[]> {
   return cardQuery()
     .where(and(isPublished, eq(videos.editorsPick, true)))
     .orderBy(desc(videos.publishedAt))
     .limit(limit)
 }
 
-export async function getPublishedVideo(slug: string) {
+async function getPublishedVideoQuery(slug: string) {
   const rows = await db
     .select({
       ...cardColumns,
@@ -108,14 +109,39 @@ export async function getPublishedVideo(slug: string) {
   return rows[0] ?? null
 }
 
+// View counts are gathered in memory and written every few seconds: one UPDATE per video per flush instead of one
+// per page view, so a story going viral does not queue writes on the same row.
+const VIEW_FLUSH_MS = 10_000
+const gv = globalThis as unknown as { eyeViews?: { pending: Map<string, number>; timer: ReturnType<typeof setInterval> | null } }
+const views = (gv.eyeViews ??= { pending: new Map(), timer: null })
+
 export async function recordView(id: string) {
-  await db
-    .update(videos)
-    .set({ viewCount: sql`${videos.viewCount} + 1` })
-    .where(eq(videos.id, id))
+  views.pending.set(id, (views.pending.get(id) ?? 0) + 1)
+  if (!views.timer) {
+    views.timer = setInterval(() => void flushViews(), VIEW_FLUSH_MS)
+    views.timer.unref?.()
+  }
 }
 
-export async function getRelated(video: { id: string; categoryId: string | null }, limit: number) {
+export async function flushViews() {
+  if (!views.pending.size) return
+  const batch = [...views.pending]
+  views.pending.clear()
+  for (const [id, n] of batch) {
+    try {
+      await db
+        .update(videos)
+        .set({ viewCount: sql`${videos.viewCount} + ${n}` })
+        .where(eq(videos.id, id))
+    } catch (err) {
+      views.pending.set(id, (views.pending.get(id) ?? 0) + n)
+      console.error('[views] write failed', err instanceof Error ? err.message : err)
+      return
+    }
+  }
+}
+
+async function getRelatedQuery(video: { id: string; categoryId: string | null }, limit: number) {
   const sameCategory = video.categoryId
     ? await cardQuery()
         .where(and(isPublished, ne(videos.id, video.id), eq(videos.categoryId, video.categoryId)))
@@ -140,7 +166,7 @@ export const DATE_RANGES = { '7d': 7, '30d': 30, all: null } as const
 export type DateRange = keyof typeof DATE_RANGES
 export const PAGE_SIZE = 10
 
-export async function searchVideos(params: {
+async function searchVideosQuery(params: {
   q: string
   categories: string[]
   verifiedOnly: boolean
@@ -201,7 +227,7 @@ const eventColumns = {
   replaySlug: sql<string | null>`case when ${replay.status} = 'published' then ${replay.slug} else null end`,
 }
 
-export type PublicLiveEvent = Awaited<ReturnType<typeof getLiveEvents>>[number]
+export type PublicLiveEvent = Awaited<ReturnType<typeof getLiveEventsQuery>>[number]
 
 function eventQuery() {
   return db
@@ -212,19 +238,19 @@ function eventQuery() {
 }
 
 /** Every event currently on air; featured first. */
-export async function getLiveEvents() {
+async function getLiveEventsQuery() {
   return eventQuery()
     .where(and(eq(ev.status, 'live'), or(isNotNull(ev.muxPublicPlaybackId), isNotNull(ev.providerRef))))
     .orderBy(desc(ev.featured), asc(ev.startedAt))
 }
 
-export async function getLiveEvent(id: string) {
+async function getLiveEventQuery(id: string) {
   const rows = await eventQuery().where(eq(ev.id, id)).limit(1)
   return rows[0] ?? null
 }
 
 /** Live now plus what is coming up next (used by the home and live pages). */
-export async function getUpcomingEvents(limit: number) {
+async function getUpcomingEventsQuery(limit: number) {
   return eventQuery()
     .where(
       or(
@@ -237,7 +263,7 @@ export async function getUpcomingEvents(limit: number) {
 }
 
 /** All events whose start falls inside [start, end), optionally for one city. */
-export async function getScheduleForRange(start: Date, end: Date, city: string | null) {
+async function getScheduleForRangeQuery(start: Date, end: Date, city: string | null) {
   const conds = [gte(ev.startsAt, start), lt(ev.startsAt, end)]
   if (city) conds.push(eq(ev.city, city))
   return eventQuery()
@@ -246,7 +272,7 @@ export async function getScheduleForRange(start: Date, end: Date, city: string |
     .limit(200)
 }
 
-export async function getScheduleCities() {
+async function getScheduleCitiesQuery() {
   const rows = await db
     .selectDistinct({ city: ev.city })
     .from(ev)
@@ -263,3 +289,19 @@ export async function getSitemapEntries() {
     .orderBy(desc(videos.publishedAt))
     .limit(5000)
 }
+
+/* Shared, short-lived copies of the public reads above (see data-cache.ts). Live-event data is kept briefly */
+/* because a broadcast can start or stop at any moment (Mux webhooks also clear it at once). */
+export const getCategoriesWithCounts = cached('getCategoriesWithCounts', 60_000, getCategoriesWithCountsQuery)
+export const getCategories = cached('getCategories', 60_000, getCategoriesQuery)
+export const getFeatured = cached('getFeatured', 30_000, getFeaturedQuery)
+export const getLatest = cached('getLatest', 30_000, getLatestQuery)
+export const getEditorsPicks = cached('getEditorsPicks', 30_000, getEditorsPicksQuery)
+export const getPublishedVideo = cached('getPublishedVideo', 30_000, getPublishedVideoQuery, { max: 500 })
+export const getRelated = cached('getRelated', 30_000, getRelatedQuery, { max: 500 })
+export const searchVideos = cached('searchVideos', 30_000, searchVideosQuery, { max: 300 })
+export const getLiveEvents = cached('getLiveEvents', 10_000, getLiveEventsQuery)
+export const getLiveEvent = cached('getLiveEvent', 10_000, getLiveEventQuery, { max: 200 })
+export const getUpcomingEvents = cached('getUpcomingEvents', 10_000, getUpcomingEventsQuery)
+export const getScheduleForRange = cached('getScheduleForRange', 30_000, getScheduleForRangeQuery, { max: 200 })
+export const getScheduleCities = cached('getScheduleCities', 60_000, getScheduleCitiesQuery)

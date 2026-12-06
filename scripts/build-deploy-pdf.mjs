@@ -12,6 +12,7 @@ const GUIDES = [
   { src: 'docs/EYE-REPORT-INTEGRATION.md', out: 'docs/Eye-TV-EyeReport-Integration-Guide.pdf', title: 'EyeReport hand-off guide' },
   { src: 'docs/CHANNEL-GUIDE.md', out: 'docs/Eye-TV-Channel-Guide.pdf', title: 'Channel guide' },
   { src: 'docs/LIVE-STREAMING.md', out: 'docs/Eye-TV-Live-Streaming-Guide.pdf', title: 'Live streaming guide' },
+  { src: 'docs/PERFORMANCE.md', out: 'docs/Eye-TV-Caching-and-Load-Guide.pdf', title: 'Caching and load guide' },
 ]
 const generated = new Date().toISOString().slice(0, 10)
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
