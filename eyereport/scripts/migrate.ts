@@ -3,8 +3,31 @@ import path from 'node:path'
 import { migrate } from 'drizzle-orm/mysql2/migrator'
 import { createDb } from '../src/db/client'
 
+/**
+ * Explains what is wrong with DATABASE_URL without ever printing it (it holds the password).
+ * Returns null when it looks usable.
+ */
+export function databaseUrlProblem(url: string | undefined): string | null {
+  if (!url || !url.trim()) return 'DATABASE_URL is not set. Add it under Environment variables in the cPanel Node.js app, then restart.'
+  if (url !== url.trim()) return 'DATABASE_URL has a space at the start or end. Remove it, then restart.'
+  if (!/^mysql:\/\//.test(url)) return 'DATABASE_URL must start with mysql:// (mysql://USER:PASSWORD@localhost:3306/DATABASE).'
+  try {
+    const u = new URL(url)
+    if (!u.username || !u.pathname.replace('/', '')) return 'DATABASE_URL is missing the user or the database name (mysql://USER:PASSWORD@localhost:3306/DATABASE).'
+  } catch {
+    return (
+      'DATABASE_URL is not a valid address. This is almost always a special character in the password. ' +
+      'Replace each one with its code: # → %23, @ → %40, / → %2F, ? → %3F, : → %3A, % → %25, & → %26, + → %2B, space → %20. ' +
+      'Or give the database user a new password made only of letters and numbers.'
+    )
+  }
+  return null
+}
+
 /** Applies pending SQL migrations. Also bundled into the cPanel release and run on every deploy. */
 export async function runMigrations(url: string, migrationsFolder: string = defaultMigrationsDir()) {
+  const problem = databaseUrlProblem(url)
+  if (problem) throw new Error(problem)
   const { db, pool } = createDb(url, 1)
   try {
     await migrate(db, { migrationsFolder })
