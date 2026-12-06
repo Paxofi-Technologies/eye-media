@@ -40,6 +40,7 @@
     "node_modules",
     "release",
     "screenshots",
-    ".media"
+    ".media",
+    "eyereport"
   ]
 }

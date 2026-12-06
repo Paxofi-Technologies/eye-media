@@ -1,0 +1,34 @@
+/* EyeReport: citizen pages. Builds on base.css and public.css. */
+.report-hero { padding: 56px 0 40px; border-bottom: 1px solid var(--border); }
+.report-hero h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.1; margin: 0 0 14px; max-width: 18ch; }
+.report-hero p { color: var(--fg-mid); font-size: 1.02rem; max-width: 56ch; margin: 0 0 24px; }
+.report-hero .action-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: var(--bright-red); text-transform: uppercase; margin: 0 0 12px; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: step; padding: 0; margin: 0; list-style: none; }
+.steps li { border: 1px solid var(--border); background: var(--surface); padding: 20px; counter-increment: step; }
+.steps li::before { content: counter(step); display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; background: var(--bright-red); color: #fff; font-weight: 800; font-size: 0.85rem; margin-bottom: 10px; }
+.steps h2 { font-size: 0.98rem; font-weight: 800; margin: 0 0 6px; }
+.steps p { color: var(--fg-mid); font-size: 0.88rem; margin: 0; }
+.account-card { width: 100%; max-width: 440px; margin: 40px auto; border: 1px solid var(--border); background: var(--surface); padding: 28px; }
+.account-card h1 { font-size: 1.35rem; font-weight: 800; margin: 0 0 6px; }
+.account-card > p { color: var(--fg-mid); font-size: 0.9rem; margin: 0 0 20px; }
+.account-card .btn-primary { width: 100%; }
+.account-card .switch { margin: 18px 0 0; font-size: 0.86rem; color: var(--fg-mid); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.86rem; color: var(--fg-mid); }
+.check input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--bright-red); }
+.code-input { font: 700 1.5rem/1 ui-monospace, monospace !important; letter-spacing: 0.4em; text-align: center; }
+.link-button { background: none; border: 0; padding: 0; color: var(--fg); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 36px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+.dash-head h1 { font-size: 1.6rem; font-weight: 800; margin: 0 0 4px; }
+.dash-head p { color: var(--fg-mid); margin: 0; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.empty { border: 1px dashed var(--border); padding: 32px 20px; text-align: center; color: var(--fg-mid); }
+.empty h2 { color: var(--fg); font-size: 1.05rem; font-weight: 800; margin: 0 0 6px; }
+.details { margin: 0; display: grid; gap: 12px; }
+.details dt { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: var(--fg-lo); text-transform: uppercase; }
+.details dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .steps, .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .account-card { margin: 20px auto; padding: 22px 18px; border-left: 0; border-right: 0; }
+}
+.field > label.check { text-transform: none; letter-spacing: 0; font-size: 0.86rem; font-weight: 500; color: var(--fg-mid); margin: 0; }
