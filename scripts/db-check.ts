@@ -81,7 +81,7 @@ export async function dbCheck(url: string, dir = defaultMigrationsDir()): Promis
         `NOTE  ${yt!.videos} published video(s) and ${yt!.events} upcoming live event(s) are old YouTube items and show as unavailable: upload the file to replace them, or unpublish them (demo content is removed with eyetv:remove-demo)`,
       )
     } else ok('no old YouTube videos on the site')
-    // Videos still stored as files on this server (before Mux): they need MEDIA_DIR and its backups until replaced.
+    // Videos from before Mux that were files on this server: they no longer play (that code was removed).
     lines.push(`      old file uploads (before Mux): ${yt!.uploads}`)
 
     const [[lim]] = (await conn.query(

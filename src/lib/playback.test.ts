@@ -36,8 +36,8 @@ describe('playbackForVideo', () => {
     expect(playbackForVideo({ ...base, mediaStatus: 'processing' }, { preview: true })).toEqual({ kind: 'none', reason: 'processing' })
     expect(playbackForVideo({ ...base, mediaStatus: 'errored' }, { preview: true })).toEqual({ kind: 'none', reason: 'errored' })
   })
-  it('keeps old file uploads playing; old YouTube rows no longer play', () => {
-    expect(playbackForVideo({ provider: 'upload', providerRef: 'abc' }, { preview: false })).toEqual({ kind: 'upload', id: 'abc' })
+  it('old file uploads and old YouTube rows no longer play', () => {
+    expect(playbackForVideo({ provider: 'upload', providerRef: 'abc' }, { preview: false })).toEqual({ kind: 'none', reason: 'missing' })
     expect(playbackForVideo({ provider: 'youtube', providerRef: 'SlbyzVMQ44w' }, { preview: false })).toEqual({ kind: 'none', reason: 'missing' })
     expect(playbackForVideo({ provider: 'youtube', providerRef: 'SlbyzVMQ44w' }, { preview: true }).kind).toBe('none')
   })

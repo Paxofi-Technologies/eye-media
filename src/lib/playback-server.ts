@@ -44,8 +44,7 @@ export function playbackForVideo(v: MuxFields & { mediaStatus?: MediaStatus | nu
     if (opts.preview && isMuxId(v.muxPrivatePlaybackId)) return signedSource(v.muxPrivatePlaybackId, false)
     return { kind: 'none', reason: 'missing' }
   }
-  if (v.provider === 'upload' && v.providerRef) return { kind: 'upload', id: v.providerRef }
-  // Old YouTube videos no longer play on Eye TV (YouTube support was removed): they show as unavailable.
+  // Older YouTube and server-file videos no longer play (both were removed): they show as unavailable.
   return { kind: 'none', reason: 'missing' }
 }
 

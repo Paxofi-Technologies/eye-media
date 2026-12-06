@@ -5,7 +5,6 @@ export const isMuxId = (v: string | null | undefined): v is string => Boolean(v 
 /** What a player should load. Built on the server; the private id is only ever present as a signed token. */
 export type PlaybackSource =
   | { kind: 'none'; reason: 'missing' | 'processing' | 'errored' }
-  | { kind: 'upload'; id: string }
   | {
       kind: 'mux'
       playbackId: string
