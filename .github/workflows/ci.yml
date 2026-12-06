@@ -76,7 +76,7 @@ jobs:
 
 
   eyereport:
-    # EyeReport (report.eyemedia.ng): its own app in eyereport/, with its own database.
+    # EyeReport (reports.eyemedia.ng): its own app in eyereport/, with its own database.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:

@@ -8,8 +8,8 @@ afterEach(() => {
 
 describe('siteUrl', () => {
   it('strips trailing slashes and whitespace', () => {
-    process.env.SITE_URL = ' https://report.eyemedia.ng/ '
-    expect(siteUrl()).toBe('https://report.eyemedia.ng')
+    process.env.SITE_URL = ' https://reports.eyemedia.ng/ '
+    expect(siteUrl()).toBe('https://reports.eyemedia.ng')
     expect(isHttps()).toBe(true)
   })
   it('falls back to localhost', () => {
