@@ -56,6 +56,13 @@ try {
     })
     t.on('exit', (c) => resolve(c ?? 1))
   })
+  // Then the outside-in security check (headers, exposed files, refused requests) against the same server.
+  if (code === 0) {
+    code = await new Promise((resolve) => {
+      const t = spawn('node', ['scripts/security-check.mjs', '--url', appUrl], { stdio: 'inherit' })
+      t.on('exit', (c) => resolve(c ?? 1))
+    })
+  }
 } finally {
   app.kill()
   mock.close()

@@ -41,6 +41,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M12 7v5l3 3" />
     </>
   ),
+  system: (
+    <>
+      <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5l8-3z" />
+      <path d="M9 12l2 2 4-4" />
+    </>
+  ),
   users: (
     <>
       <circle cx="9" cy="8" r="4" />

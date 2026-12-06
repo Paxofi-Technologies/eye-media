@@ -66,6 +66,7 @@ Also in Cloudflare, for this subdomain:
 | `SITE_URL` | `https://eyetv.paxofi.com` (no slash at the end) |
 | `SITE_INDEXING` | `false` (staging must stay out of Google) |
 | `IP_HASH_SECRET` | a long random string (40+ characters, e.g. from a password generator) |
+| `TRUSTED_IP_HEADER` | Only if the site is **proxied by Cloudflare** (orange cloud): `cf-connecting-ip`. Otherwise leave it out. **Admin → System check** shows whether it is needed. |
 | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY_ID`, `MUX_SIGNING_KEY_PRIVATE`, `MUX_WEBHOOK_SECRET` | From your Mux dashboard: follow **docs/MUX-SETUP.md** (Eye-TV-Mux-Setup-Guide.pdf). Without them video upload and live streaming are switched off. |
 | `EYE_REPORT_WEBHOOK_SECRET` | Shared secret with the EyeReport platform: **64 random letters and numbers** (e.g. `openssl rand -hex 32`, minimum 40), different for staging and production. Needed for the EyeReport hand-off. See docs/EYE-REPORT-INTEGRATION.md. |
 | `DB_POOL_SIZE` | Optional, default `5`. Database connections each app process may hold. Shared hosts limit connections per account: keep *(app processes × DB_POOL_SIZE) + 3* below that limit. `eyetv:db-check` shows the limit. |
@@ -123,7 +124,7 @@ You'll receive **`eye-tv-release.zip`** from the developer. Every passing build 
 
 ## Part C — Moving from staging to the production domain (later)
 
-1. Repeat **A1–A3** with the production domain and a **new, separate database**. For example: application root `eyetv-production`, `SITE_URL=https://<production domain>`, **`SITE_INDEXING=true`**, a new `IP_HASH_SECRET`.
+1. Repeat **A1–A3** with the production domain and a **new, separate database**. For example: application root `eyetv-production`, `SITE_URL=https://<production domain>`, **`SITE_INDEXING=true`**, a new `IP_HASH_SECRET` (and `TRUSTED_IP_HEADER=cf-connecting-ip` if the domain is proxied by Cloudflare). Afterwards open **Admin → System check** and run the security check (see the *Security and QA guide*).
 2. Upload the same release (**Part B**) and create the admin (**A5**). **Do not** load the demo content.
 3. Point an uptime monitor (e.g. UptimeRobot, free) at `https://<production domain>/api/health`.
 4. In cPanel **Backup**, confirm daily backups include the production database.
