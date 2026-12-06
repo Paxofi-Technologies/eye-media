@@ -13,7 +13,7 @@
 .account-card h1 { font-size: 1.35rem; font-weight: 800; margin: 0 0 6px; }
 .account-card > p { color: var(--fg-mid); font-size: 0.9rem; margin: 0 0 20px; }
 .account-card .btn-primary { width: 100%; }
-.account-card .switch { margin: 18px 0 0; font-size: 0.86rem; color: var(--fg-mid); }
+.account-card .switch { display: block; width: 100%; white-space: normal; margin: 18px 0 0; font-size: 0.86rem; color: var(--fg-mid); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.86rem; color: var(--fg-mid); }
 .check input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--bright-red); }
 .code-input { font: 700 1.5rem/1 ui-monospace, monospace !important; letter-spacing: 0.4em; text-align: center; }

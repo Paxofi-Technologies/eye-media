@@ -17,6 +17,7 @@ import {
 import { alreadyRegisteredMail, codeMail } from '@/lib/citizen-mail'
 import { joinSchema, loginPhoneSchema, safeReportNext, TERMS_VERSION } from '@/lib/citizen-validation'
 import { sendMail, type Mail } from '@/lib/mail'
+import { explainMailError } from '@/lib/mail-transport'
 import { checkCode, cleanCode, triesLeft } from '@/lib/otp'
 import { RateLimiter } from '@/lib/rate-limit'
 
@@ -37,7 +38,7 @@ async function deliver(mail: Mail): Promise<boolean> {
     await sendMail(mail)
     return true
   } catch (e) {
-    console.error('[eyereport] email not sent:', e instanceof Error ? e.message : e)
+    console.error('[eyereport] email not sent: ' + explainMailError(e))
     return false
   }
 }

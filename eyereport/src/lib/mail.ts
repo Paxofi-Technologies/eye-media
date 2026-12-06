@@ -2,14 +2,15 @@ import 'server-only'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import nodemailer, { type Transporter } from 'nodemailer'
+import type { Transporter } from 'nodemailer'
 import { isHttps } from './site'
+import { createSmtpTransport } from './mail-transport'
 
 /**
  * Outgoing email (EyeReport sign-in codes, decision D25).
  *
  * - SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS and MAIL_FROM: send through a mailbox, e.g. one made in
- *   cPanel → Email Accounts.
+ *   cPanel → Email Accounts. SMTP_TLS_SERVERNAME optional, see mail-transport.ts.
  * - MAIL_OUTBOX_DIR: write each email to a file instead. For local testing only, so it is refused on an https site.
  */
 
@@ -30,18 +31,7 @@ export class MailNotConfigured extends Error {
 
 let transport: Transporter | null = null
 function smtp(): Transporter {
-  if (transport) return transport
-  const port = Number(process.env.SMTP_PORT || 465)
-  transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST!.trim(),
-    port,
-    secure: port === 465,
-    requireTLS: port !== 465,
-    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER.trim(), pass: process.env.SMTP_PASS ?? '' } : undefined,
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  })
+  transport ??= createSmtpTransport()
   return transport
 }
 
