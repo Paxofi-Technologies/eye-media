@@ -158,14 +158,15 @@ try {
   await page.waitForSelector('#category-error')
   check('report form explains what is missing', (await page.textContent('#title-error')).includes('title') && (await page.isVisible('#truthful-error')))
 
-  await page.selectOption('#category', 'vote-buying')
+  const groups = await page.$$eval('#category optgroup', (gs) => gs.map((g) => [g.label, g.querySelector('option')?.value]))
+  check('community categories come before election ones', groups[0][0] === 'In your community' && groups[0][1] === 'emergency-accident' && groups[1][0] === 'Elections')
+  await page.selectOption('#category', 'environment')
   check('an error disappears once the field is fixed', !(await page.isVisible('#category-error')) && (await page.isVisible('#title-error')))
-  await page.fill('#title', 'Cash handed to voters in the queue')
-  await page.fill('#description', 'Two men in a white bus were giving N5,000 to voters waiting at the polling unit.')
+  await page.fill('#title', 'Blocked drain flooding the street')
+  await page.fill('#description', 'The drain by the school gate has been blocked for a week and the street floods every time it rains.')
   await page.selectOption('#state', 'Lagos')
   await page.fill('#area', 'Surulere')
   await page.fill('#locationText', 'Ward 4 primary school, Bode Thomas Street')
-  await page.fill('#pollingUnit', 'PU 012')
   // A photo, as a phone would pick it (PNG here: the form turns it into a smaller JPEG before upload).
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas')
@@ -178,7 +179,7 @@ try {
     g.fillRect(500, 500, 1000, 600)
     return c.toDataURL('image/png').split(',')[1]
   })
-  await page.setInputFiles('[data-testid=photo-input]', { name: 'queue.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await page.setInputFiles('[data-testid=photo-input]', { name: 'street.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await page.waitForSelector('.photo-state:text("Added")')
   check('a photo is shrunk and uploaded', (await page.$$('input[name=photos]')).length === 1)
   await page.check('#truthful')

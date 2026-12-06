@@ -14,11 +14,13 @@ const GUIDES = [
   { src: 'docs/LIVE-STREAMING.md', out: 'docs/Eye-TV-Live-Streaming-Guide.pdf', title: 'Live streaming guide' },
   { src: 'docs/PERFORMANCE.md', out: 'docs/Eye-TV-Caching-and-Load-Guide.pdf', title: 'Caching and load guide' },
   { src: 'docs/SECURITY-QA.md', out: 'docs/Eye-TV-Security-and-QA-Guide.pdf', title: 'Security and QA guide' },
+  { src: 'eyereport/docs/DEPLOYMENT-CPANEL.md', out: 'eyereport/docs/EyeReport-cPanel-Deployment-Guide.pdf', title: 'cPanel deployment guide', product: 'EyeReport' },
+  { src: 'eyereport/docs/DECISIONS.md', out: 'eyereport/docs/EyeReport-Decisions.pdf', title: 'Decisions', product: 'EyeReport' },
 ]
 const generated = new Date().toISOString().slice(0, 10)
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 
-for (const { src, out, title } of GUIDES) {
+for (const { src, out, title, product = 'Eye TV' } of GUIDES) {
 const body = marked.parse(readFileSync(src, 'utf8'))
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -40,7 +42,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   hr { border: 0; border-top: 1px solid #ddd; margin: 18px 0; }
   .meta { color: #666; font-size: 9pt; }
 </style></head><body>
-<div class="cover"><div class="brand">EYE MEDIA GROUP · EYE TV</div><div class="meta">Generated ${generated} from ${src}</div></div>
+<div class="cover"><div class="brand">EYE MEDIA GROUP · ${product.toUpperCase()}</div><div class="meta">Generated ${generated} from ${src}</div></div>
 ${body}
 </body></html>`
 
@@ -53,7 +55,7 @@ await page.pdf({
   displayHeaderFooter: true,
   headerTemplate: '<span></span>',
   footerTemplate:
-    `<div style="font-size:8px;width:100%;text-align:center;color:#888">Eye TV — ${title} · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>`,
+    `<div style="font-size:8px;width:100%;text-align:center;color:#888">${product} — ${title} · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>`,
   margin: { top: '18mm', bottom: '20mm', left: '16mm', right: '16mm' },
 })
 await page.close()

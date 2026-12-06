@@ -10,7 +10,7 @@ export default async function Home() {
           <p className="kicker">EyeReport by Eye Media Group</p>
           <h1>See something? Report it.</h1>
           <p>
-            Tell us what is happening in your community, on the road or at your polling unit. Add photos or a short video. Our editors check every
+            Tell us what is happening where you live: an accident, flooding, crime, a bad road, a public service that has failed, and on election day, your polling unit. Add photos or a short video. Our editors check every
             report before it is published, and your contact details are never made public.
           </p>
           <div className="action-row">

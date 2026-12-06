@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: 'EyeReport — Report what you see', template: '%s · EyeReport' },
   description:
-    'EyeReport by Eye Media Group: report incidents in your community and during elections. Every report is reviewed by our editors before it is published.',
+    'EyeReport by Eye Media Group: report what is happening in your community, from accidents, flooding and crime to failed public services and elections. Every report is reviewed by our editors before it is published.',
   applicationName: 'EyeReport',
   openGraph: { siteName: 'EyeReport', type: 'website', locale: 'en_NG' },
   twitter: { card: 'summary_large_image' },
