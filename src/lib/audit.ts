@@ -11,6 +11,7 @@ export type AuditAction =
   | 'video.published'
   | 'video.unpublished'
   | 'video.status_changed'
+  | 'video.deleted'
   | 'moderation.approved'
   | 'moderation.approved_channel'
   | 'channel.slot_added'
@@ -49,6 +50,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   'video.published': 'Published',
   'video.unpublished': 'Unpublished',
   'video.status_changed': 'Changed status',
+  'video.deleted': 'Deleted (rejected, retention period over)',
   'moderation.approved': 'Approved & published',
   'moderation.approved_channel': 'Approved for the channel only',
   'channel.slot_added': 'Added to the channel schedule',
