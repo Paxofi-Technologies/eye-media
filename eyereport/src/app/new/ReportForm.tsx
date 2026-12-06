@@ -111,20 +111,20 @@ export function ReportForm({
               <option value="" disabled>
                 Choose one
               </option>
-              <optgroup label="Elections">
-                {categories.filter((c) => c.group === 'election').map((c) => (
+              <optgroup label="In your community">
+                {categories.filter((c) => c.group === 'community').map((c) => (
                   <option key={c.slug} value={c.slug}>{c.name}</option>
                 ))}
               </optgroup>
-              <optgroup label="Everyday">
-                {categories.filter((c) => c.group === 'community').map((c) => (
+              <optgroup label="Elections">
+                {categories.filter((c) => c.group === 'election').map((c) => (
                   <option key={c.slug} value={c.slug}>{c.name}</option>
                 ))}
               </optgroup>
             </select>
           )}
         </Field>
-        <Field id="title" label="Title" hint="One line, e.g. “Ballot box snatched at Ward 4 polling unit”." error={f.title}>
+        <Field id="title" label="Title" hint="One line, e.g. “Burst pipe flooding Allen Avenue since Monday”." error={f.title}>
           {(p) => <input {...p} name="title" required maxLength={150} defaultValue={v.title ?? ''} />}
         </Field>
         <Field id="description" label="What happened?" hint="Who, what, and what you saw yourself. Do not include phone numbers or addresses of private people." error={f.description}>
