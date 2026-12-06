@@ -32,3 +32,19 @@
   .account-card { margin: 20px auto; padding: 22px 18px; border-left: 0; border-right: 0; }
 }
 .field > label.check { text-transform: none; letter-spacing: 0; font-size: 0.86rem; font-weight: 500; color: var(--fg-mid); margin: 0; }
+.photo-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.photo-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.78rem; }
+.photo-list img, .photo-missing { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--surface); border: 1px solid var(--border); display: block; }
+.photo-state { color: var(--fg-mid); }
+.status-chip { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; padding: 3px 8px; border: 1px solid var(--border); text-transform: uppercase; white-space: nowrap; }
+.status-chip.published, .status-chip.approved { border-color: var(--success-fg); color: var(--success-fg); }
+.status-chip.needs_info { border-color: var(--warning-fg); color: var(--warning-fg); }
+.status-chip.rejected { color: var(--fg-lo); }
+.report-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.report-list a { display: block; border: 1px solid var(--border); background: var(--surface); padding: 14px 16px; text-decoration: none; color: inherit; }
+.report-list a:hover { border-color: var(--fg-lo); }
+.report-list .row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.report-list h3 { font-size: 0.98rem; font-weight: 700; margin: 0 0 4px; }
+.report-list .meta { font-size: 0.78rem; color: var(--fg-lo); }
+.report-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 16px 0; }
+.report-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--border); }

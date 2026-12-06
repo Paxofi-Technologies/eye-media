@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       // Account pages show personal details: never let shared caches store them.
       { source: '/dashboard/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       { source: '/admin/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      { source: '/new', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      { source: '/reports/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
     ]
   },
 }
