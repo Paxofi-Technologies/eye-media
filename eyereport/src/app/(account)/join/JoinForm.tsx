@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
 import { join, type JoinState } from '../../actions'
 
@@ -9,9 +9,15 @@ const initial: JoinState = { error: null, fields: {}, values: { name: '', phone:
 
 export function JoinForm() {
   const [state, action, pending] = useActionState(join, initial)
-  const f = state.fields
+  const [edited, setEdited] = useState<{ for: JoinState; names: Set<string> }>({ for: state, names: new Set() })
+  const fixed = edited.for === state ? edited.names : new Set<string>()
+  const f = Object.fromEntries(Object.entries(state.fields).filter(([k]) => !fixed.has(k))) as JoinState['fields']
+  const onEdit = (e: React.FormEvent<HTMLFormElement>) => {
+    const name = (e.target as HTMLInputElement).name as keyof JoinState['fields']
+    if (name && state.fields[name] && !fixed.has(name)) setEdited({ for: state, names: new Set([...fixed, name]) })
+  }
   return (
-    <form action={action} noValidate>
+    <form action={action} noValidate onInput={onEdit} onChange={onEdit}>
       {state.error && (
         <div className="alert alert-error" role="alert">
           {state.error}

@@ -152,6 +152,85 @@ try {
   const notice = mails().at(-1)
   check('joining with a used email sends a notice, not a code', notice.to === email && notice.subject === 'Your EyeReport account')
 
+  // ---------------- Report form ----------------
+  await page.goto(`${BASE}/new`)
+  await page.click('form.form-card button[type=submit]')
+  await page.waitForSelector('#category-error')
+  check('report form explains what is missing', (await page.textContent('#title-error')).includes('title') && (await page.isVisible('#truthful-error')))
+
+  await page.selectOption('#category', 'vote-buying')
+  check('an error disappears once the field is fixed', !(await page.isVisible('#category-error')) && (await page.isVisible('#title-error')))
+  await page.fill('#title', 'Cash handed to voters in the queue')
+  await page.fill('#description', 'Two men in a white bus were giving N5,000 to voters waiting at the polling unit.')
+  await page.selectOption('#state', 'Lagos')
+  await page.fill('#area', 'Surulere')
+  await page.fill('#locationText', 'Ward 4 primary school, Bode Thomas Street')
+  await page.fill('#pollingUnit', 'PU 012')
+  // A photo, as a phone would pick it (PNG here: the form turns it into a smaller JPEG before upload).
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 3000
+    c.height = 2000
+    const g = c.getContext('2d')
+    g.fillStyle = '#c8102e'
+    g.fillRect(0, 0, 3000, 2000)
+    g.fillStyle = '#fff'
+    g.fillRect(500, 500, 1000, 600)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.setInputFiles('[data-testid=photo-input]', { name: 'queue.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await page.waitForSelector('.photo-state:text("Added")')
+  check('a photo is shrunk and uploaded', (await page.$$('input[name=photos]')).length === 1)
+  await page.check('#truthful')
+  await page.screenshot({ path: `${SHOTS}/er-03-report-form-mobile.png`, fullPage: true })
+  await page.click('form.form-card button[type=submit]')
+  await page.waitForURL(/\/reports\/ER-[0-9A-Z]{6}\?sent=1/)
+  const reference = /\/reports\/(ER-[0-9A-Z]{6})/.exec(page.url())[1]
+  check('sending a report gives a reference number', (await page.textContent('[data-testid=sent]')).includes(reference))
+  check('a new report is Submitted', (await page.textContent('[data-testid=status]')).trim() === 'Submitted')
+  const photoOk = await page
+    .waitForFunction(() => { const img = document.querySelector('[data-testid=photos] img'); return img && img.complete && img.naturalWidth > 0 }, null, { timeout: 10_000 })
+    .then(() => true, () => false)
+  check('the report shows its photo', photoOk)
+  const photoSize = await page.$eval('[data-testid=photos] img', (img) => Math.max(img.naturalWidth, img.naturalHeight))
+  check('photos are no larger than 2048 px', photoSize === 2048)
+  await page.screenshot({ path: `${SHOTS}/er-04-report-sent-mobile.png`, fullPage: true })
+  const photoUrl = await page.$eval('[data-testid=photos] img', (img) => img.src)
+
+  await page.goto(`${BASE}/dashboard`)
+  check('the dashboard lists the report with its status', (await page.textContent('[data-testid=report-list]')).includes(reference))
+
+  // The server removes hidden data from photos even if a phone sends it.
+  const exifCheck = await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 40
+    c.height = 30
+    c.getContext('2d').fillRect(0, 0, 40, 30)
+    const jpg = new Uint8Array(await (await new Promise((r) => c.toBlob(r, 'image/jpeg'))).arrayBuffer())
+    const payload = new TextEncoder().encode('Exif\0\0GPS 6.5244N 3.3792E')
+    const app1 = new Uint8Array([0xff, 0xe1, 0, payload.length + 2, ...payload])
+    const withExif = new Uint8Array([...jpg.slice(0, 2), ...app1, ...jpg.slice(2)])
+    const up = await fetch('/api/uploads/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: withExif })
+    const { id } = await up.json()
+    const stored = new Uint8Array(await (await fetch(`/api/media/${id}`)).arrayBuffer())
+    const text = new TextDecoder('latin1').decode(stored)
+    const fake = await fetch('/api/uploads/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: '<svg onload=alert(1)>' })
+    await fetch(`/api/uploads/photo/${id}`, { method: 'DELETE' })
+    return { status: up.status, gps: text.includes('GPS'), fake: fake.status }
+  })
+  check('photo location data is removed on the server', exifCheck.status === 201 && !exifCheck.gps)
+  check('files that are not photos are refused', exifCheck.fake === 415)
+
+  // Someone else cannot see the report or its photo.
+  const stranger = await (await browser.newContext()).newPage()
+  const strangerRes = await stranger.goto(`${BASE}/reports/${reference}`)
+  check('a signed-out visitor is sent to sign in', stranger.url().includes('/login?next='))
+  const photoRes = await stranger.request.get(photoUrl)
+  check('a report photo is private', photoRes.status() === 404)
+  void strangerRes
+  const crossSite = await stranger.request.post(`${BASE}/api/uploads/photo`, { headers: { 'Content-Type': 'image/jpeg', Origin: 'https://evil.example' }, data: Buffer.from([0xff, 0xd8, 0xff]) })
+  check('uploads from another site are refused', crossSite.status() === 403)
+
   // Cookies
   const cookies = await page.context().cookies()
   const session = cookies.find((c) => c.name.endsWith('eye_citizen'))

@@ -41,7 +41,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="header-row">
             <Logo href="/" sub="REPORT" label="EyeReport home" />
             <nav className="primary" aria-label="EyeReport">
-              {citizen && <Link href="/dashboard">My reports</Link>}
+              {citizen && (
+                <>
+                  <Link href="/dashboard">My reports</Link>
+                  <Link href="/new">Send a report</Link>
+                </>
+              )}
             </nav>
             <div className="header-actions">
               {citizen ? (

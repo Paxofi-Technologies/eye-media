@@ -24,6 +24,13 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    | `SMTP_PASS` | the mailbox password |
    | `MAIL_FROM` | `EyeReport <no-reply@eyemedia.ng>` |
    | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link) |
+   | `STORAGE_DIR` | where report photos are kept, e.g. `/home/CPANELUSER/eyereport-storage` (see step 6) |
+   | `TRUSTED_IP_HEADER` | `cf-connecting-ip`, **only if** the Cloudflare record for report.eyemedia.ng is proxied (orange cloud) |
+
+6. **Photo folder:** File Manager → your home folder → **+ Folder** → `eyereport-storage`. It must be **outside** `public_html`
+   and outside the `eyereport` app folder: then photos have no public address, and uploading a new release never deletes them.
+   Put its full path (shown at the top of File Manager, e.g. `/home/CPANELUSER/eyereport-storage`) in `STORAGE_DIR`.
+   Include this folder in your cPanel backups. (Photos move to Cloudflare R2 once that account exists, D28.)
 
    Leave `SITE_INDEXING` unset until the lawyer has approved the terms (D18).
 
@@ -39,4 +46,6 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 |---|---|---|
 | “We could not send the email just now” | SMTP settings wrong, or the mailbox password changed | Check `SMTP_*` and `MAIL_FROM`, restart. The exact reason is in `stderr.log` (`[eyereport] email not sent`). |
 | 503 on every page | Database settings wrong | Check `DATABASE_URL`; `stderr.log` shows `database setup failed` with the reason. |
+| “Photo upload is not available yet” on the report form | `STORAGE_DIR` is not set | Create the folder (step 6), set `STORAGE_DIR`, restart. |
+| Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |

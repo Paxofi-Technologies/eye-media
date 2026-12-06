@@ -36,7 +36,7 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
   // Optimistic gate for account pages: every page still checks the session against the database.
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+  if (['/dashboard', '/new', '/reports'].some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     if (!CITIZEN_COOKIES.some((name) => request.cookies.has(name))) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
@@ -54,7 +54,7 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   response.headers.set('Content-Security-Policy', csp)
   if (HTTPS) response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
-  if (!INDEXING || pathname.startsWith('/dashboard') || pathname.startsWith('/admin')) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  if (!INDEXING || ['/dashboard', '/new', '/reports', '/admin'].some((p) => pathname.startsWith(p))) response.headers.set('X-Robots-Tag', 'noindex, nofollow')
   return response
 }
 
