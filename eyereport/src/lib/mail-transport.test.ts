@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { explainMailError, mailFromProblem } from './mail-transport'
+import { explainMailError, mailFromProblem, resolveFrom } from './mail-transport'
 
 describe('explainMailError', () => {
   it('gives a fix for each common cPanel failure', () => {
@@ -19,14 +19,18 @@ describe('certificate hints', () => {
   })
 })
 
-describe('mailFromProblem', () => {
-  it('accepts a name with the mailbox address, or the bare address', () => {
-    expect(mailFromProblem('EyeReport <no-reply@eyemedia.ng>', 'no-reply@eyemedia.ng')).toBeNull()
-    expect(mailFromProblem('no-reply@eyemedia.ng', 'no-reply@eyemedia.ng')).toBeNull()
+describe('sender', () => {
+  it('completes a name alone with SMTP_USER (cPanel strips <...> when saving)', () => {
+    expect(resolveFrom('EyeReport', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
+    expect(mailFromProblem('EyeReport', 'no-reply@eyemedia.ng')).toBeNull()
   })
-  it('explains a name without an address, a missing value and a different address', () => {
-    expect(mailFromProblem('EyeReport', 'no-reply@eyemedia.ng')).toContain('EyeReport <no-reply@eyemedia.ng>')
-    expect(mailFromProblem('', 'no-reply@eyemedia.ng')).toContain('not set')
+  it('accepts a full sender or a bare address', () => {
+    expect(resolveFrom('EyeReport <no-reply@eyemedia.ng>', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
+    expect(resolveFrom('no-reply@eyemedia.ng', 'no-reply@eyemedia.ng')).toEqual({ name: '', address: 'no-reply@eyemedia.ng' })
+    expect(resolveFrom('', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
+  })
+  it('explains what cannot work', () => {
+    expect(mailFromProblem('EyeReport', '')).toContain('SMTP_USER')
     expect(mailFromProblem('EyeReport <news@eyemedia.ng>', 'no-reply@eyemedia.ng')).toContain('same address')
   })
 })

@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { createSmtpTransport, explainMailError, mailFromProblem } from '../src/lib/mail-transport'
+import { createSmtpTransport, explainMailError, mailFromProblem, resolveFrom } from '../src/lib/mail-transport'
 
 /**
  * Sends one test email with the app's SMTP settings and explains any failure.
@@ -24,7 +24,7 @@ async function main() {
   const t = createSmtpTransport(env)
   try {
     await t.verify()
-    await t.sendMail({ from: env.MAIL_FROM!.trim(), to, subject: 'EyeReport mail test', text: 'If you can read this, EyeReport can send sign-in codes.' })
+    await t.sendMail({ from: resolveFrom(env.MAIL_FROM, env.SMTP_USER)!, to, subject: 'EyeReport mail test', text: 'If you can read this, EyeReport can send sign-in codes.' })
     console.log('Sent. Check the inbox (and spam) of ' + to + '.')
   } catch (err) {
     console.error('Not sent: ' + explainMailError(err))

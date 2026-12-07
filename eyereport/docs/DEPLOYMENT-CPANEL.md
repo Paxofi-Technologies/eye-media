@@ -23,7 +23,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    | `SMTP_TLS_SERVERNAME` | the Outgoing Server from step 3, e.g. `das132.truehost.cloud` (the name on the mail server's certificate) |
    | `SMTP_USER` | `no-reply@eyemedia.ng` |
    | `SMTP_PASS` | the mailbox password |
-   | `MAIL_FROM` | `EyeReport <no-reply@eyemedia.ng>`, exactly like this: a name **and** the mailbox address in `< >` |
+   | `MAIL_FROM` | `EyeReport` (the sender name; emails come from the `SMTP_USER` address. cPanel deletes anything typed in `< >`) |
    | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link) |
    | `STORAGE_DIR` | where report photos are kept, e.g. `/home/CPANELUSER/eyereport-storage` (see step 6) |
    | `TRUSTED_IP_HEADER` | `cf-connecting-ip`, **only if** the Cloudflare record for reports.eyemedia.ng is proxied (orange cloud) |

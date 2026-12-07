@@ -27,7 +27,8 @@ describe('checkSetup', () => {
   it('finds the problems seen on cPanel', () => {
     expect(level({ ...good, IP_HASH_SECRET: undefined }, 'IP_HASH_SECRET')?.note).toContain('skipped')
     expect(level({ ...good, IP_HASH_SECRET: 'P9z"AU£' + 'x'.repeat(40) }, 'IP_HASH_SECRET')?.level).toBe('error')
-    expect(level({ ...good, MAIL_FROM: 'EyeReport' }, 'MAIL_FROM')?.note).toContain('EyeReport <no-reply@eyemedia.ng>')
+    expect(level({ ...good, MAIL_FROM: 'EyeReport' }, 'MAIL_FROM')?.level).toBe('ok')
+    expect(level({ ...good, MAIL_FROM: 'EyeReport', SMTP_USER: '' }, 'MAIL_FROM')?.level).toBe('error')
     expect(level({ ...good, SMTP_TLS_SERVERNAME: '' }, 'SMTP_TLS_SERVERNAME')?.level).toBe('error')
     expect(level({ ...good, SITE_URL: 'https://reports.eyemedia.ng/admin' }, 'SITE_URL')?.level).toBe('error')
   })
