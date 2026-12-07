@@ -167,6 +167,8 @@ export const reportMedia = mysqlTable(
       .notNull()
       .references(() => citizens.id, { onDelete: 'cascade' }),
     reportId: ref('report_id').references(() => reports.id, { onDelete: 'cascade' }),
+    // Or the project update it is evidence for (D40). A photo belongs to one or the other, never both.
+    projectUpdateId: ref('project_update_id').references(() => projectUpdates.id, { onDelete: 'cascade' }),
     kind: mysqlEnum('kind', MEDIA_KINDS).notNull(),
     storageKey: varchar('storage_key', { length: 200 }),
     mimeType: varchar('mime_type', { length: 60 }).notNull(),
@@ -174,7 +176,11 @@ export const reportMedia = mysqlTable(
     sortOrder: int('sort_order').notNull().default(0),
     createdAt: ts('created_at').notNull().$defaultFn(now),
   },
-  (t) => [index('report_media_report_idx').on(t.reportId), index('report_media_orphan_idx').on(t.citizenId, t.reportId, t.createdAt)],
+  (t) => [
+    index('report_media_report_idx').on(t.reportId),
+    index('report_media_update_idx').on(t.projectUpdateId),
+    index('report_media_orphan_idx').on(t.citizenId, t.reportId, t.createdAt),
+  ],
 )
 
 /* ------------------------------------------------------------------ */
@@ -306,6 +312,89 @@ export const siteSettings = mysqlTable('site_settings', {
   updatedBy: varchar('updated_by', { length: 120 }),
 })
 
+/* ------------------------------------------------------------------ */
+/* Government projects (D40)                                           */
+/* ------------------------------------------------------------------ */
+
+export const PROJECT_TYPES = ['road', 'borehole', 'clinic', 'school', 'market', 'drainage', 'other'] as const
+// What the evidence shows. "no_work": nothing has been done at the site.
+export const PROJECT_PROGRESS = ['completed', 'ongoing', 'stalled', 'abandoned', 'no_work'] as const
+export const PROJECT_REVIEW = ['pending', 'published', 'rejected', 'merged'] as const
+export const UPDATE_REVIEW = ['pending', 'approved', 'rejected'] as const
+
+/**
+ * A government project a citizen logged in a council: a road, a borehole, a clinic. Nothing is public until staff
+ * publish it. Its status is the one in its latest approved update (kept here as `progress` for listing).
+ */
+export const projects = mysqlTable(
+  'projects',
+  {
+    id: id(),
+    // e.g. PJ-7K4P2Q
+    reference: varchar('reference', { length: 12 }).notNull(),
+    citizenId: ref('citizen_id')
+      .notNull()
+      .references(() => citizens.id, { onDelete: 'restrict' }),
+    state: varchar('state', { length: 40 }).notNull(),
+    council: varchar('council', { length: 80 }).notNull(),
+    title: varchar('title', { length: 150 }).notNull(),
+    type: mysqlEnum('type', PROJECT_TYPES).notNull(),
+    // Where the project is: a public site, so shown publicly (unlike a reporter's address).
+    locationText: varchar('location_text', { length: 200 }).notNull(),
+    latitude: decimal('latitude', { precision: 9, scale: 6 }),
+    longitude: decimal('longitude', { precision: 9, scale: 6 }),
+    locationAccuracyM: int('location_accuracy_m'),
+    description: text('description').notNull(),
+    // Optional facts, with where they come from (a signboard, a budget document, a news story).
+    contractor: varchar('contractor', { length: 150 }),
+    budget: varchar('budget', { length: 60 }),
+    startedOn: char('started_on', { length: 7 }),
+    source: varchar('source', { length: 300 }),
+    review: mysqlEnum('review', PROJECT_REVIEW).notNull().default('pending'),
+    reviewNote: varchar('review_note', { length: 500 }),
+    reviewerId: ref('reviewer_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    reviewedAt: ts('reviewed_at'),
+    mergedIntoId: ref('merged_into_id'),
+    progress: mysqlEnum('progress', PROJECT_PROGRESS),
+    progressAt: ts('progress_at'),
+    publishedAt: ts('published_at'),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    uniqueIndex('projects_reference_unique').on(t.reference),
+    index('projects_council_idx').on(t.state, t.council, t.review),
+    index('projects_review_idx').on(t.review, t.createdAt),
+    index('projects_citizen_idx').on(t.citizenId, t.createdAt),
+  ],
+)
+
+/** One dated piece of evidence about a project: what state it is in, a note and photos. Each is checked by staff. */
+export const projectUpdates = mysqlTable(
+  'project_updates',
+  {
+    id: id(),
+    projectId: ref('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    citizenId: ref('citizen_id')
+      .notNull()
+      .references(() => citizens.id, { onDelete: 'restrict' }),
+    progress: mysqlEnum('progress', PROJECT_PROGRESS).notNull(),
+    note: varchar('note', { length: 2000 }).notNull(),
+    // When the citizen saw it.
+    observedAt: ts('observed_at').notNull(),
+    review: mysqlEnum('review', UPDATE_REVIEW).notNull().default('pending'),
+    reviewNote: varchar('review_note', { length: 500 }),
+    reviewerId: ref('reviewer_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    reviewedAt: ts('reviewed_at'),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('project_updates_project_idx').on(t.projectId, t.review, t.observedAt), index('project_updates_review_idx').on(t.review, t.createdAt)],
+)
+
+export type Project = typeof projects.$inferSelect
+export type ProjectUpdate = typeof projectUpdates.$inferSelect
 export type CouncilRating = typeof councilRatings.$inferSelect
 
 export type StaffUser = typeof staffUsers.$inferSelect

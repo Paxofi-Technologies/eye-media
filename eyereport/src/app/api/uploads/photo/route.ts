@@ -14,7 +14,7 @@ const perCitizen = new RateLimiter(60, 60 * 60_000)
 // Photos uploaded but not yet sent with a report; enough for a few drafts, not for filling the disk.
 const MAX_PENDING = 20
 
-/** Upload one photo (JPEG, already resized on the phone) for a report the citizen is writing. */
+/** Upload one photo (JPEG, already resized on the phone) for a report or project update the citizen is writing. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError('Forbidden', 403)
   const me = await getCurrentCitizen()
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const [{ n } = { n: 0 }] = await db
     .select({ n: count() })
     .from(schema.reportMedia)
-    .where(and(eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId)))
+    .where(and(eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId)))
   if (n >= MAX_PENDING) return jsonError('You have too many photos waiting. Send your report or remove some photos first.', 409)
 
   const id = randomUUID()
