@@ -5,19 +5,23 @@ import { randomUUID } from 'node:crypto'
 import type { Transporter } from 'nodemailer'
 import { isHttps } from './site'
 import { createSmtpTransport, mailFromProblem, resolveFrom } from './mail-transport'
+import { brevoKeyProblem, sendViaBrevo } from './brevo'
 
 /**
  * Outgoing email (EyeReport sign-in codes, decision D25).
  *
  * - SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS and MAIL_FROM (the sender name, e.g. EyeReport), plus MAIL_FROM_ADDRESS with an email service: send through a mailbox, e.g. one made in
  *   cPanel → Email Accounts. SMTP_TLS_SERVERNAME optional, see mail-transport.ts.
+ * - BREVO_API_KEY with MAIL_FROM and MAIL_FROM_ADDRESS: send through Brevo's web API (HTTPS), for hosts that block
+ *   outgoing SMTP. Takes priority over SMTP_HOST.
  * - MAIL_OUTBOX_DIR: write each email to a file instead. For local testing only, so it is refused on an https site.
  */
 
 export type Mail = { to: string; subject: string; text: string; html: string }
-export type MailMode = 'smtp' | 'outbox' | 'off'
+export type MailMode = 'brevo' | 'smtp' | 'outbox' | 'off'
 
 export function mailMode(): MailMode {
+  if (process.env.BREVO_API_KEY?.trim() && process.env.MAIL_FROM?.trim()) return 'brevo'
   if (process.env.SMTP_HOST?.trim() && process.env.MAIL_FROM?.trim()) return 'smtp'
   if (process.env.MAIL_OUTBOX_DIR?.trim() && !isHttps()) return 'outbox'
   return 'off'
@@ -25,7 +29,7 @@ export function mailMode(): MailMode {
 
 export class MailNotConfigured extends Error {
   constructor() {
-    super('Email is not set up on this server (SMTP_HOST and MAIL_FROM).')
+    super('Email is not set up on this server (BREVO_API_KEY or SMTP_HOST, and MAIL_FROM).')
   }
 }
 
@@ -37,6 +41,12 @@ function smtp(): Transporter {
 
 export async function sendMail(mail: Mail): Promise<void> {
   const mode = mailMode()
+  if (mode === 'brevo') {
+    const problem = brevoKeyProblem(process.env.BREVO_API_KEY) ?? mailFromProblem(process.env)
+    if (problem) throw new Error(problem)
+    await sendViaBrevo(process.env.BREVO_API_KEY!, { from: resolveFrom(process.env)!, ...mail })
+    return
+  }
   if (mode === 'smtp') {
     const problem = mailFromProblem(process.env)
     if (problem) throw new Error(problem)

@@ -30,6 +30,14 @@ describe('checkSetup', () => {
     expect(level({ ...service, SMTP_TLS_SERVERNAME: 'das132.example.cloud' }, 'SMTP_TLS_SERVERNAME')?.level).toBe('error')
     expect(level({ ...service, MAIL_FROM_ADDRESS: undefined }, 'MAIL_FROM')?.level).toBe('error')
   })
+  it("checks Brevo's web API settings instead of SMTP", () => {
+    const api = { ...good, SMTP_HOST: undefined, SMTP_USER: undefined, SMTP_PASS: undefined, SMTP_TLS_SERVERNAME: undefined, MAIL_FROM: 'EyeReport', MAIL_FROM_ADDRESS: 'no-reply@eyemedia.ng', BREVO_API_KEY: 'xkeysib-abc123' }
+    const lines = checkSetup(api as unknown as NodeJS.ProcessEnv, databaseUrlProblem)
+    expect(lines.every((l) => l.level === 'ok')).toBe(true)
+    expect(JSON.stringify(lines)).not.toContain('xkeysib-abc123')
+    expect(level({ ...api, BREVO_API_KEY: 'xsmtpsib-abc' }, 'BREVO_API_KEY')?.level).toBe('error')
+    expect(level({ ...api, MAIL_FROM_ADDRESS: undefined }, 'MAIL_FROM_ADDRESS')?.level).toBe('error')
+  })
   it('finds the problems seen on cPanel', () => {
     expect(level({ ...good, IP_HASH_SECRET: undefined }, 'IP_HASH_SECRET')?.note).toContain('skipped')
     expect(level({ ...good, IP_HASH_SECRET: 'P9z"AU£' + 'x'.repeat(40) }, 'IP_HASH_SECRET')?.level).toBe('error')
