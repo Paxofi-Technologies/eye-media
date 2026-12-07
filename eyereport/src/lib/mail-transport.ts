@@ -46,16 +46,27 @@ export function explainMailError(err: unknown): string {
   return `${code ? `[${code}] ` : ''}${msg}${hint ? `\n  → ${hint}` : ''}`
 }
 
+const EMAIL = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/
+
 /**
- * MAIL_FROM must hold an address, ideally the mailbox itself: `EyeReport <no-reply@eyemedia.ng>`.
- * Returns a problem, or null.
+ * The sender. MAIL_FROM may be a full `EyeReport <no-reply@eyemedia.ng>`, a bare address, or just a name: cPanel's
+ * environment screen deletes anything between < and > when saving, so a name alone is completed with SMTP_USER.
  */
-export function mailFromProblem(from: string | undefined, user: string | undefined): string | null {
+export function resolveFrom(from: string | undefined, user: string | undefined): { name: string; address: string } | null {
   const f = from?.trim() ?? ''
-  const address = /<([^<>\s]+@[^<>\s]+)>$/.exec(f)?.[1] ?? (/^[^\s<>]+@[^\s<>]+$/.test(f) ? f : null)
-  const suggest = `EyeReport <${user?.trim() || 'no-reply@eyemedia.ng'}>`
-  if (!f) return `MAIL_FROM is not set. Set it to: ${suggest}`
-  if (!address) return `MAIL_FROM has no email address in it. Set it to: ${suggest}`
-  if (user && address.toLowerCase() !== user.trim().toLowerCase()) return `MAIL_FROM should use the same address as SMTP_USER, or the mail server may refuse it. Set it to: ${suggest}`
+  const u = user?.trim() ?? ''
+  const full = /^(.*?)\s*<([^<>\s]+)>$/.exec(f)
+  if (full && EMAIL.test(full[2]!)) return { name: full[1]!.replace(/^"|"$/g, '').trim(), address: full[2]! }
+  if (EMAIL.test(f)) return { name: '', address: f }
+  if (EMAIL.test(u)) return { name: f.replace(/[<>"]/g, '').trim() || 'EyeReport', address: u }
+  return null
+}
+
+/** Explains a sender that cannot work. Returns a problem, or null. */
+export function mailFromProblem(from: string | undefined, user: string | undefined): string | null {
+  const resolved = resolveFrom(from, user)
+  if (!resolved) return 'Set SMTP_USER to the mailbox address (e.g. no-reply@eyemedia.ng) and MAIL_FROM to the sender name (e.g. EyeReport).'
+  if (user?.trim() && resolved.address.toLowerCase() !== user.trim().toLowerCase())
+    return `MAIL_FROM should use the same address as SMTP_USER, or the mail server may refuse it. Set MAIL_FROM to just: EyeReport`
   return null
 }

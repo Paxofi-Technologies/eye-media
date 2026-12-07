@@ -4,12 +4,12 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Transporter } from 'nodemailer'
 import { isHttps } from './site'
-import { createSmtpTransport, mailFromProblem } from './mail-transport'
+import { createSmtpTransport, mailFromProblem, resolveFrom } from './mail-transport'
 
 /**
  * Outgoing email (EyeReport sign-in codes, decision D25).
  *
- * - SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS and MAIL_FROM: send through a mailbox, e.g. one made in
+ * - SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS and MAIL_FROM (the sender name, e.g. EyeReport): send through a mailbox, e.g. one made in
  *   cPanel → Email Accounts. SMTP_TLS_SERVERNAME optional, see mail-transport.ts.
  * - MAIL_OUTBOX_DIR: write each email to a file instead. For local testing only, so it is refused on an https site.
  */
@@ -40,7 +40,7 @@ export async function sendMail(mail: Mail): Promise<void> {
   if (mode === 'smtp') {
     const problem = mailFromProblem(process.env.MAIL_FROM, process.env.SMTP_USER)
     if (problem) throw new Error(problem)
-    await smtp().sendMail({ from: process.env.MAIL_FROM!.trim(), to: mail.to, subject: mail.subject, text: mail.text, html: mail.html })
+    await smtp().sendMail({ from: resolveFrom(process.env.MAIL_FROM, process.env.SMTP_USER)!, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html })
     return
   }
   if (mode === 'outbox') {
