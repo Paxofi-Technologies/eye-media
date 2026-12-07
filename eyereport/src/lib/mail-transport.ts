@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer'
+import { BrevoError, explainBrevoError } from './brevo'
 
 /**
  * SMTP settings, shared by the app and the `eyereport:mail-test` script (so no `server-only` here).
@@ -25,7 +26,8 @@ export function createSmtpTransport(env: NodeJS.ProcessEnv = process.env): Trans
 
 /** A plain explanation of a failed send, for logs and the mail test. Never includes the password. */
 export function explainMailError(err: unknown): string {
-  const e = (err ?? {}) as { code?: string; message?: string; responseCode?: number }
+  const e = (err ?? {}) as { code?: string; message?: string; responseCode?: number; name?: string }
+  if (err instanceof BrevoError || e.name === 'TimeoutError') return explainBrevoError(err)
   const msg = e.message ?? String(err)
   const code = e.code ?? ''
   const has = (c: string) => code === c || msg.includes(c)

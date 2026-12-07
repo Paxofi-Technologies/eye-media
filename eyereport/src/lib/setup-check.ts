@@ -1,4 +1,5 @@
 import { mailFromProblem } from './mail-transport'
+import { MAIL_METHOD_INVALID, brevoKeyProblem, mailMethod } from './brevo'
 
 /**
  * Checks the cPanel environment variables without ever printing a value (they hold passwords).
@@ -30,19 +31,35 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   else if (secret.length < 32) line('IP_HASH_SECRET', 'warn', 'Shorter than 32 characters. Use the one suggested below.')
   else line('IP_HASH_SECRET', 'ok', 'Set.')
 
-  for (const name of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) {
-    if (!env[name]?.trim()) missing(name)
-    else line(name, 'ok', 'Set.')
+  const method = mailMethod(env)
+  const chosen = env.MAIL_METHOD?.trim() ? '' : ' (MAIL_METHOD not set, so chosen from the settings present)'
+  if (method === 'invalid') line('MAIL_METHOD', 'error', MAIL_METHOD_INVALID)
+  else if (method === 'api') line('MAIL_METHOD', 'ok', `api: email goes through Brevo's web API${chosen}. The SMTP settings are kept but not used.`)
+  else if (method === 'smtp') line('MAIL_METHOD', 'ok', `smtp${chosen}.${env.BREVO_API_KEY?.trim() ? ' BREVO_API_KEY is kept but not used.' : ''}`)
+  if (method === 'api') {
+    const key = env.BREVO_API_KEY?.trim() ? brevoKeyProblem(env.BREVO_API_KEY) : null
+    if (!env.BREVO_API_KEY?.trim()) missing('BREVO_API_KEY', ' Brevo → SMTP & API → API Keys.')
+    else line('BREVO_API_KEY', key ? 'error' : 'ok', key ?? 'Set.')
+    if (!env.MAIL_FROM?.trim()) missing('MAIL_FROM', ' Set it to: EyeReport')
+    else line('MAIL_FROM', 'ok', 'Set.')
+    const from = mailFromProblem(env)
+    if (!env.MAIL_FROM_ADDRESS?.trim()) missing('MAIL_FROM_ADDRESS', ' Set it to: no-reply@eyemedia.ng')
+    else line('MAIL_FROM_ADDRESS', from ? 'error' : 'ok', from ?? 'Looks right.')
+  } else {
+    for (const name of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) {
+      if (!env[name]?.trim()) missing(name)
+      else line(name, 'ok', 'Set.')
+    }
+    const port = env.SMTP_PORT?.trim() || '465'
+    line('SMTP_PORT', port === '465' || port === '587' ? 'ok' : 'warn', port === '465' || port === '587' ? `${port}.` : 'Usually 465 (or 587).')
+    if (env.SMTP_HOST?.trim() === 'localhost' && !env.SMTP_TLS_SERVERNAME?.trim())
+      line('SMTP_TLS_SERVERNAME', 'error', 'Needed with SMTP_HOST=localhost: the server name from Email Accounts → Connect Devices (Outgoing Server).')
+    else if (env.SMTP_TLS_SERVERNAME?.trim() && env.SMTP_HOST?.trim() && env.SMTP_HOST.trim() !== 'localhost')
+      line('SMTP_TLS_SERVERNAME', 'error', 'Only for SMTP_HOST=localhost. With an email service, delete it: the certificate check would fail.')
+    else if (env.SMTP_TLS_SERVERNAME?.trim()) line('SMTP_TLS_SERVERNAME', 'ok', 'Set. Run eyereport:mail-test to confirm it matches the certificate.')
+    const from = mailFromProblem(env)
+    line('MAIL_FROM', from ? 'error' : 'ok', from ?? 'Looks right.')
   }
-  const port = env.SMTP_PORT?.trim() || '465'
-  line('SMTP_PORT', port === '465' || port === '587' ? 'ok' : 'warn', port === '465' || port === '587' ? `${port}.` : 'Usually 465 (or 587).')
-  if (env.SMTP_HOST?.trim() === 'localhost' && !env.SMTP_TLS_SERVERNAME?.trim())
-    line('SMTP_TLS_SERVERNAME', 'error', 'Needed with SMTP_HOST=localhost: the server name from Email Accounts → Connect Devices (Outgoing Server).')
-  else if (env.SMTP_TLS_SERVERNAME?.trim() && env.SMTP_HOST?.trim() && env.SMTP_HOST.trim() !== 'localhost')
-    line('SMTP_TLS_SERVERNAME', 'error', 'Only for SMTP_HOST=localhost. With an email service, delete it: the certificate check would fail.')
-  else if (env.SMTP_TLS_SERVERNAME?.trim()) line('SMTP_TLS_SERVERNAME', 'ok', 'Set. Run eyereport:mail-test to confirm it matches the certificate.')
-  const from = mailFromProblem(env)
-  line('MAIL_FROM', from ? 'error' : 'ok', from ?? 'Looks right.')
 
   if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set: photo upload is switched off.')
   if (env.TRUSTED_IP_HEADER?.trim() && env.TRUSTED_IP_HEADER.trim().toLowerCase() !== 'cf-connecting-ip')
