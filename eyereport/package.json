@@ -14,6 +14,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "mail:test": "tsx scripts/mail-test.ts",
     "create-admin": "tsx scripts/create-admin.ts",
+    "check-setup": "tsx scripts/check-setup.ts",
     "build:cpanel": "node scripts/build-cpanel.mjs",
     "test:e2e": "node scripts/e2e.mjs"
   },

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Transporter } from 'nodemailer'
 import { isHttps } from './site'
-import { createSmtpTransport } from './mail-transport'
+import { createSmtpTransport, mailFromProblem } from './mail-transport'
 
 /**
  * Outgoing email (EyeReport sign-in codes, decision D25).
@@ -38,6 +38,8 @@ function smtp(): Transporter {
 export async function sendMail(mail: Mail): Promise<void> {
   const mode = mailMode()
   if (mode === 'smtp') {
+    const problem = mailFromProblem(process.env.MAIL_FROM, process.env.SMTP_USER)
+    if (problem) throw new Error(problem)
     await smtp().sendMail({ from: process.env.MAIL_FROM!.trim(), to: mail.to, subject: mail.subject, text: mail.text, html: mail.html })
     return
   }

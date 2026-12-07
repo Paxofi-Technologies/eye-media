@@ -5,7 +5,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 ## One-time setup
 1. **Subdomain:** cPanel → **Domains** → create `reports.eyemedia.ng` (document root e.g. `reports.eyemedia.ng`). Wait for **AutoSSL** to issue its certificate.
 2. **Database:** cPanel → **MySQL Databases** → create a database (e.g. `eyemedia_report`) and a user with a strong password, and give the user **All privileges** on it. Do not reuse Eye TV's database or user.
-3. **Mailbox for codes:** cPanel → **Email Accounts** → create `no-reply@eyemedia.ng` with a strong password. Note the SMTP server shown under **Connect Devices** (usually `mail.eyemedia.ng`, port 465).
+3. **Mailbox for codes:** cPanel → **Email Accounts** → create `no-reply@eyemedia.ng` with a strong password. Note the **Outgoing Server** shown under **Connect Devices** (the hosting server's name, e.g. `das132.truehost.cloud`, port 465): it goes in `SMTP_TLS_SERVERNAME`.
 4. **Node.js app:** cPanel → **Setup Node.js App** → **Create Application**:
    - Node.js version **22** (pick it from the list: cPanel may preselect an old version such as 10, which cannot run EyeReport), mode **Production**
    - Application root: `eyereport` (a new folder, not Eye TV's)
@@ -17,13 +17,13 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    |---|---|
    | `DATABASE_URL` | `mysql://USER:PASSWORD@localhost:3306/DATABASE` (see the note below on special characters) |
    | `SITE_URL` | `https://reports.eyemedia.ng` |
-   | `IP_HASH_SECRET` | 64 random characters, **different from Eye TV's** (`openssl rand -hex 32`) |
+   | `IP_HASH_SECRET` | 64 random **letters and numbers only**, **different from Eye TV's**. cPanel drops values with quotes or symbols such as `£`; `eyereport:check-setup` suggests one. |
    | `SMTP_HOST` | `localhost` (the mail server on the same cPanel account; see the email note below) |
    | `SMTP_PORT` | `465` |
-   | `SMTP_TLS_SERVERNAME` | `mail.eyemedia.ng` (the name on the mail server's certificate) |
+   | `SMTP_TLS_SERVERNAME` | the Outgoing Server from step 3, e.g. `das132.truehost.cloud` (the name on the mail server's certificate) |
    | `SMTP_USER` | `no-reply@eyemedia.ng` |
    | `SMTP_PASS` | the mailbox password |
-   | `MAIL_FROM` | `EyeReport <no-reply@eyemedia.ng>` |
+   | `MAIL_FROM` | `EyeReport <no-reply@eyemedia.ng>`, exactly like this: a name **and** the mailbox address in `< >` |
    | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link) |
    | `STORAGE_DIR` | where report photos are kept, e.g. `/home/CPANELUSER/eyereport-storage` (see step 6) |
    | `TRUSTED_IP_HEADER` | `cf-connecting-ip`, **only if** the Cloudflare record for reports.eyemedia.ng is proxied (orange cloud) |
@@ -35,7 +35,8 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 
    **Email.** Sending through `localhost` works even when the host blocks outgoing mail connections, or when
    `mail.eyemedia.ng` goes through Cloudflare (Cloudflare does not pass email). `SMTP_TLS_SERVERNAME` keeps the
-   connection checked against the real certificate. After saving, run **eyereport:mail-test** under *Run JS script*:
+   connection checked against the real certificate. After saving, run **eyereport:check-setup** under *Run JS script*
+   (it marks each setting OK or WRONG without showing values, and finds a variable cPanel skipped), then **eyereport:mail-test**:
    it sends a test email to the no-reply mailbox (or to `MAIL_TEST_TO` if you set it) and says exactly what is
    wrong if it fails.
 
@@ -67,13 +68,14 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 | What you see | Likely cause | Fix |
 |---|---|---|
 | “We could not send the email just now” | SMTP settings wrong, or the mailbox password changed | Run **eyereport:mail-test** under *Run JS script*: it names the problem and the fix. The same reason is in `stderr.log` (`[eyereport] email not sent`). |
-| Mail test says the certificate does not match | `SMTP_HOST` is `localhost` but `SMTP_TLS_SERVERNAME` is missing or wrong | Set `SMTP_TLS_SERVERNAME=mail.eyemedia.ng`. If it still fails, use the server name from cPanel's *General Information* panel instead. |
+| Mail test says the certificate does not match | `SMTP_HOST` is `localhost` but `SMTP_TLS_SERVERNAME` is missing or wrong | The test names the certificate, e.g. `das132.truehost.cloud`: set `SMTP_TLS_SERVERNAME` to that name, Save, run it again. |
 | Mail test says the login was refused | Wrong mailbox password, or `SMTP_USER` is not the full address | Reset the password in **Email Accounts** and update `SMTP_PASS`. |
 | 503 on every page | Wrong Node.js version, or database settings wrong | `stderr.log` in the app folder says which. Node.js must be **22**. For the database, `stderr.log` shows `database setup failed` with the reason. |
 | *eyereport:migrate* says `Invalid URL` or “DATABASE_URL is not a valid address” | A special character in the database password | See the note on special characters in step 5. |
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
 | “Photo upload is not available yet” on the report form | `STORAGE_DIR` is not set | Create the folder (step 6), set `STORAGE_DIR`, restart. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
+| cPanel says it **skipped an environment variable** | A value has quotes or symbols cPanel cannot pass on | Run **eyereport:check-setup**: the skipped one shows as Missing. Re-enter it with letters and numbers only. |
 | *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
 | Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |

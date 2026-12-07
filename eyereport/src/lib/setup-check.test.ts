@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { databaseUrlProblem } from '../../scripts/migrate'
+import { checkSetup } from './setup-check'
+
+const good = {
+  DATABASE_URL: 'mysql://u:p@localhost:3306/db',
+  SITE_URL: 'https://reports.eyemedia.ng',
+  IP_HASH_SECRET: 'a'.repeat(64),
+  SMTP_HOST: 'localhost',
+  SMTP_TLS_SERVERNAME: 'das132.example.cloud',
+  SMTP_PORT: '465',
+  SMTP_USER: 'no-reply@eyemedia.ng',
+  SMTP_PASS: 'p@ss#word',
+  MAIL_FROM: 'EyeReport <no-reply@eyemedia.ng>',
+  STORAGE_DIR: '/home/x/eyereport-storage',
+}
+const level = (env: Record<string, string | undefined>, name: string) => checkSetup(env as unknown as NodeJS.ProcessEnv, databaseUrlProblem).find((l) => l.name === name)
+
+describe('checkSetup', () => {
+  it('passes a correct setup and never echoes a value', () => {
+    const lines = checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem)
+    expect(lines.every((l) => l.level === 'ok')).toBe(true)
+    const text = JSON.stringify(lines)
+    expect(text).not.toContain('p@ss#word')
+    expect(text).not.toContain('a'.repeat(64))
+  })
+  it('finds the problems seen on cPanel', () => {
+    expect(level({ ...good, IP_HASH_SECRET: undefined }, 'IP_HASH_SECRET')?.note).toContain('skipped')
+    expect(level({ ...good, IP_HASH_SECRET: 'P9z"AU£' + 'x'.repeat(40) }, 'IP_HASH_SECRET')?.level).toBe('error')
+    expect(level({ ...good, MAIL_FROM: 'EyeReport' }, 'MAIL_FROM')?.note).toContain('EyeReport <no-reply@eyemedia.ng>')
+    expect(level({ ...good, SMTP_TLS_SERVERNAME: '' }, 'SMTP_TLS_SERVERNAME')?.level).toBe('error')
+    expect(level({ ...good, SITE_URL: 'https://reports.eyemedia.ng/admin' }, 'SITE_URL')?.level).toBe('error')
+  })
+})

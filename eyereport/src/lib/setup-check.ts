@@ -1,0 +1,49 @@
+import { mailFromProblem } from './mail-transport'
+
+/**
+ * Checks the cPanel environment variables without ever printing a value (they hold passwords).
+ * Used by `eyereport:check-setup`. cPanel silently drops a variable whose value it cannot pass on
+ * ("skipped 1 environment variable"), so a variable that was entered can still show here as missing.
+ */
+export type SetupLine = { name: string; level: 'ok' | 'warn' | 'error'; note: string }
+
+const PRINTABLE_ASCII = /^[\x21-\x7e]+$/
+
+export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | undefined) => string | null): SetupLine[] {
+  const out: SetupLine[] = []
+  const line = (name: string, level: SetupLine['level'], note: string) => out.push({ name, level, note })
+  const missing = (name: string, extra = '') =>
+    line(name, 'error', `Missing. If you did add it, cPanel skipped it: its value has characters cPanel cannot pass on.${extra}`)
+
+  const db = dbProblem(env.DATABASE_URL)
+  if (db) line('DATABASE_URL', 'error', db)
+  else line('DATABASE_URL', 'ok', 'Looks right.')
+
+  const site = env.SITE_URL?.trim()
+  if (!site) missing('SITE_URL', ' Set it to https://reports.eyemedia.ng')
+  else if (!/^https:\/\/[a-z0-9.-]+\/?$/i.test(site)) line('SITE_URL', 'error', 'Should be the site address only, e.g. https://reports.eyemedia.ng')
+  else line('SITE_URL', 'ok', 'Looks right.')
+
+  const secret = env.IP_HASH_SECRET
+  if (!secret) missing('IP_HASH_SECRET', ' Use letters and numbers only (a new one is suggested below).')
+  else if (!PRINTABLE_ASCII.test(secret)) line('IP_HASH_SECRET', 'error', 'Has spaces, quotes or characters such as £ that cPanel may not pass on. Use letters and numbers only (a new one is suggested below).')
+  else if (secret.length < 32) line('IP_HASH_SECRET', 'warn', 'Shorter than 32 characters. Use the one suggested below.')
+  else line('IP_HASH_SECRET', 'ok', 'Set.')
+
+  for (const name of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) {
+    if (!env[name]?.trim()) missing(name)
+    else line(name, 'ok', 'Set.')
+  }
+  const port = env.SMTP_PORT?.trim() || '465'
+  line('SMTP_PORT', port === '465' || port === '587' ? 'ok' : 'warn', port === '465' || port === '587' ? `${port}.` : 'Usually 465 (or 587).')
+  if (env.SMTP_HOST?.trim() === 'localhost' && !env.SMTP_TLS_SERVERNAME?.trim())
+    line('SMTP_TLS_SERVERNAME', 'error', 'Needed with SMTP_HOST=localhost: the server name from Email Accounts → Connect Devices (Outgoing Server).')
+  else if (env.SMTP_TLS_SERVERNAME?.trim()) line('SMTP_TLS_SERVERNAME', 'ok', 'Set. Run eyereport:mail-test to confirm it matches the certificate.')
+  const from = mailFromProblem(env.MAIL_FROM, env.SMTP_USER)
+  line('MAIL_FROM', from ? 'error' : 'ok', from ?? 'Looks right.')
+
+  if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set: photo upload is switched off.')
+  if (env.TRUSTED_IP_HEADER?.trim() && env.TRUSTED_IP_HEADER.trim().toLowerCase() !== 'cf-connecting-ip')
+    line('TRUSTED_IP_HEADER', 'warn', 'Usually cf-connecting-ip, and only when the Cloudflare record is proxied (orange cloud).')
+  return out
+}

@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { createSmtpTransport, explainMailError } from '../src/lib/mail-transport'
+import { createSmtpTransport, explainMailError, mailFromProblem } from '../src/lib/mail-transport'
 
 /**
  * Sends one test email with the app's SMTP settings and explains any failure.
@@ -11,6 +11,11 @@ async function main() {
   const missing = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'].filter((k) => !env[k]?.trim())
   if (missing.length) {
     console.error(`Not set: ${missing.join(', ')}. Add them under Environment variables, Save, and run this again.`)
+    process.exit(1)
+  }
+  const fromProblem = mailFromProblem(env.MAIL_FROM, env.SMTP_USER)
+  if (fromProblem) {
+    console.error(fromProblem)
     process.exit(1)
   }
   const to = (env.MAIL_TEST_TO || env.SMTP_USER)!.trim()
