@@ -86,8 +86,46 @@
 .council-list ul { list-style: none; margin: 6px 0 0 12px; padding: 0; font-size: 0.86rem; }
 .council-list ul a { display: flex; gap: 8px; justify-content: space-between; padding: 3px 0; color: var(--fg-mid); }
 .council-actions { margin: 16px 0 28px; }
+/* Council ratings and rankings (D39) */
+.preview-tag { color: var(--bright-red); letter-spacing: 0; text-transform: none; font-weight: 700; }
+.rating { border: 1px solid var(--border); background: var(--surface); padding: 18px; margin: 0 0 28px; }
+.tabs-inline { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tabs-inline a { font-size: 0.8rem; font-weight: 700; padding: 5px 10px; border: 1px solid var(--border); color: var(--fg-mid); text-decoration: none; }
+.tabs-inline a[aria-current='page'] { color: var(--fg); border-color: var(--bright-red); }
+.rating-grid { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: start; }
+.rating-overall { display: flex; flex-direction: column; align-items: flex-start; }
+.rating-overall strong { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+.rating-overall span { font-size: 0.8rem; color: var(--fg-mid); }
+.rating-overall small { font-size: 0.78rem; color: var(--fg-lo); margin-top: 6px; }
+.rating-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.rating-bars li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 32px; gap: 10px; align-items: center; font-size: 0.84rem; }
+.rating-bar { height: 8px; background: var(--border); display: block; }
+.rating-bar span { display: block; height: 100%; background: var(--bright-red); }
+.rating-value { font-weight: 800; text-align: right; }
+.rating-wait { color: var(--fg-mid); margin: 0; }
+.rating .council-actions { margin: 16px 0 8px; }
+.rating-comments-head { font-size: 0.9rem; font-weight: 800; margin: 16px 0 8px; }
+.rating-comments { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rating-comments li { border-left: 3px solid var(--border); padding: 4px 0 4px 12px; }
+.rating-comments p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.rating-comments small { color: var(--fg-lo); font-size: 0.76rem; }
+.rate-form { margin-top: 20px; }
+.rate-row { border: 1px solid var(--border); background: var(--surface); padding: 12px 14px; margin: 0 0 10px; }
+.rate-row legend { font-weight: 800; padding: 0 4px; }
+.rate-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.rate-choice { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); padding: 6px 10px; font-size: 0.84rem; cursor: pointer; }
+.rate-choice:has(input:checked) { border-color: var(--bright-red); font-weight: 700; }
+.rate-unsure { color: var(--fg-mid); }
+.table-scroll { overflow-x: auto; }
+.rank-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.rank-table th, .rank-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.rank-table th { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-lo); }
+.rank-table .sub { font-size: 0.76rem; color: var(--fg-lo); }
+.rank-table abbr { text-decoration: none; }
 @media (max-width: 560px) {
   .feed-thumb { width: 84px; height: 64px; }
   .feed-filter select { min-width: 0; width: 100%; }
   .feed-filter label { flex: 1 1 100%; }
+  .rating-grid { grid-template-columns: 1fr; }
+  .rating-bars li { grid-template-columns: minmax(0, 1fr) 70px 30px; }
 }
