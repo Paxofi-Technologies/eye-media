@@ -9,7 +9,8 @@ import { can } from '@/lib/rbac'
 import { STATUS_LABEL } from '@/lib/report-validation'
 import { staffReport } from '@/lib/staff-reports'
 import { requireStaff } from '@/lib/staff-auth'
-import { addNote, moderate } from './actions'
+import { addNote, moderate, setCouncil } from './actions'
+import { councilLabel, councilPath, councilsIn, findCouncil } from '@/lib/councils'
 
 export const metadata: Metadata = { title: 'Report' }
 
@@ -25,6 +26,8 @@ const MESSAGES: Record<string, { kind: 'success' | 'error'; text: string }> = {
   bad_duplicate: { kind: 'error', text: 'No other report has that reference.' },
   missing_agency: { kind: 'error', text: 'Enter the agency the report was passed to.' },
   missing_note: { kind: 'error', text: 'Write the note first.' },
+  council_set: { kind: 'success', text: 'Local government saved.' },
+  missing_council: { kind: 'error', text: 'Choose a local government in the report’s state.' },
   unknown: { kind: 'error', text: 'Unknown action.' },
 }
 
@@ -56,6 +59,7 @@ export default async function StaffReportPage({ params, searchParams }: { params
   const { msg, contact } = await searchParams
   const notice = msg ? MESSAGES[msg] : undefined
   const mayModerate = can(me.role, 'queue.moderate')
+  const council = findCouncil(report.state, report.council)
   const actions = availableActions(report.status, (p) => can(me.role, p))
 
   // Contact details are shown only on request, and every look is logged (staff need them to verify, not to browse).
@@ -98,7 +102,41 @@ export default async function StaffReportPage({ params, searchParams }: { params
               <dt>Where</dt>
               <dd>
                 {report.locationText}
+                {report.area ? ` · ${report.area}` : ''}
                 {report.pollingUnit ? ` · Polling unit: ${report.pollingUnit}` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Local government</dt>
+              <dd data-testid="staff-council">
+                {council ? (
+                  <a href={councilPath(council)} target="_blank" rel="noopener noreferrer">
+                    {councilLabel(council)}, {report.state}
+                  </a>
+                ) : (
+                  <span style={{ color: 'var(--warning-fg)' }}>Not set (sent before the council list existed)</span>
+                )}
+                {mayModerate && (
+                  <details style={{ marginTop: 6 }} open={!council}>
+                    <summary style={{ fontSize: '0.82rem', cursor: 'pointer' }}>{council ? 'Change' : 'Set it'}</summary>
+                    <form action={setCouncil} style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                      <input type="hidden" name="reference" value={report.reference} />
+                      <select className="input" name="council" defaultValue={council?.slug ?? ''} required aria-label="Local government" style={{ width: 'auto' }}>
+                        <option value="" disabled>
+                          Choose in {report.state}
+                        </option>
+                        {councilsIn(report.state).map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.kind === 'lga' ? c.name : councilLabel(c)}
+                          </option>
+                        ))}
+                      </select>
+                      <button className="btn btn-ghost btn-sm" type="submit">
+                        Save
+                      </button>
+                    </form>
+                  </details>
+                )}
               </dd>
             </div>
             {report.latitude && report.longitude && (

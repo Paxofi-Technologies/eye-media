@@ -1,8 +1,10 @@
 import Link from 'next/link'
+import { FeedList } from '@/components/FeedList'
 import { getCurrentCitizen } from '@/lib/citizen-auth'
+import { publicFeed } from '@/lib/public-reports'
 
 export default async function Home() {
-  const citizen = await getCurrentCitizen()
+  const [citizen, latest] = await Promise.all([getCurrentCitizen(), publicFeed({ page: 1 })])
   return (
     <>
       <section className="report-hero">
@@ -31,6 +33,20 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      {latest.items.length > 0 && (
+        <section className="wrap section-pad" aria-labelledby="latest">
+          <div className="dash-head" style={{ paddingTop: 0 }}>
+            <h2 id="latest" className="related-head" style={{ margin: 0 }}>
+              Latest reports
+            </h2>
+            <Link href="/feed">All reports →</Link>
+          </div>
+          <FeedList items={latest.items.slice(0, 5)} />
+          <p style={{ marginTop: 16 }}>
+            <Link href="/councils">Find your local government</Link> · <Link href="/map">See the map</Link>
+          </p>
+        </section>
+      )}
       <section className="wrap section-pad">
         <ol className="steps">
           <li>

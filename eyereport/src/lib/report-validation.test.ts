@@ -9,7 +9,8 @@ const base = {
   description: 'Two men were handing out cash to voters in the queue at about 10am.',
   occurredAt: '2026-12-07T10:00',
   state: 'Lagos',
-  area: 'Surulere',
+  council: 'surulere',
+  area: 'Bode Thomas',
   locationText: 'Ward 4 primary school',
   pollingUnit: '',
   latitude: '',
@@ -51,6 +52,14 @@ describe('reportSchema', () => {
     const r = reportSchema(NOW).safeParse({ ...base, title: 'Hi', description: 'short', occurredAt: '2026-12-08T10:00', state: 'Atlantis', locationText: '', truthful: null })
     const fields = r.error!.issues.map((i) => i.path[0])
     expect(fields).toEqual(expect.arrayContaining(['title', 'description', 'occurredAt', 'state', 'locationText', 'truthful']))
+  })
+
+  it('needs a local government in the chosen state, shown with the other problems', () => {
+    expect(reportSchema(NOW).parse(base).council).toBe('surulere')
+    const wrongState = reportSchema(NOW).safeParse({ ...base, state: 'Ogun' })
+    expect(wrongState.error!.issues.map((i) => i.path[0])).toEqual(['council'])
+    const several = reportSchema(NOW).safeParse({ ...base, council: '', title: 'Hi' })
+    expect(several.error!.issues.map((i) => i.path[0])).toEqual(expect.arrayContaining(['title', 'council']))
   })
 
   it('refuses events older than a year and too many photos', () => {

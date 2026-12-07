@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { isPreciseLocation } from '@/lib/location'
+import { placeOf } from '@/components/FeedList'
+import { PUBLIC_STATUSES } from '@/lib/moderation'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireCitizen } from '@/lib/citizen-auth'
@@ -42,9 +44,13 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           <p className="kicker">{report.reference}</p>
           <h1>{report.title}</h1>
           <p>
-            {report.category} · {report.state}
-            {report.area ? `, ${report.area}` : ''}
+            {report.category} · {placeOf(report)}
           </p>
+          {PUBLIC_STATUSES.includes(report.status) && (
+            <p>
+              <Link href={`/r/${report.reference}`}>See the public page →</Link>
+            </p>
+          )}
         </div>
         <span className={`status-chip ${report.status}`} data-testid="status">
           {STATUS_LABEL[report.status]}

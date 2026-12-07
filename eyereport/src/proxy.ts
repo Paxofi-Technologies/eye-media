@@ -17,9 +17,10 @@ function contentSecurityPolicy(nonce: string) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     // Inline style attributes cannot carry a nonce; style injection is low-risk compared to script.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob:`,
+    // The public map's tiles, fonts and icons come from OpenFreeMap (D29).
+    `img-src 'self' data: blob: https://tiles.openfreemap.org`,
     `font-src 'self'`,
-    `connect-src 'self'${dev ? ' ws:' : ''}`,
+    `connect-src 'self' https://tiles.openfreemap.org${dev ? ' ws:' : ''}`,
     `frame-src 'none'`,
     `media-src 'self' blob:`,
     `worker-src 'self' blob:`,
