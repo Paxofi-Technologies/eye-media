@@ -20,17 +20,25 @@ describe('certificate hints', () => {
 })
 
 describe('sender', () => {
+  const user = 'no-reply@eyemedia.ng'
   it('completes a name alone with SMTP_USER (cPanel strips <...> when saving)', () => {
-    expect(resolveFrom('EyeReport', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
-    expect(mailFromProblem('EyeReport', 'no-reply@eyemedia.ng')).toBeNull()
+    expect(resolveFrom({ MAIL_FROM: 'EyeReport', SMTP_USER: user })).toEqual({ name: 'EyeReport', address: user })
+    expect(mailFromProblem({ MAIL_FROM: 'EyeReport', SMTP_USER: user })).toBeNull()
   })
   it('accepts a full sender or a bare address', () => {
-    expect(resolveFrom('EyeReport <no-reply@eyemedia.ng>', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
-    expect(resolveFrom('no-reply@eyemedia.ng', 'no-reply@eyemedia.ng')).toEqual({ name: '', address: 'no-reply@eyemedia.ng' })
-    expect(resolveFrom('', 'no-reply@eyemedia.ng')).toEqual({ name: 'EyeReport', address: 'no-reply@eyemedia.ng' })
+    expect(resolveFrom({ MAIL_FROM: `EyeReport <${user}>`, SMTP_USER: user })).toEqual({ name: 'EyeReport', address: user })
+    expect(resolveFrom({ MAIL_FROM: user, SMTP_USER: user })).toEqual({ name: '', address: user })
+    expect(resolveFrom({ MAIL_FROM: '', SMTP_USER: user })).toEqual({ name: 'EyeReport', address: user })
+  })
+  it('uses MAIL_FROM_ADDRESS with an email service whose login is not an address', () => {
+    const service = { MAIL_FROM: 'EyeReport', SMTP_USER: '8a1b2c001@smtp-brevo.com', MAIL_FROM_ADDRESS: user }
+    expect(resolveFrom(service)).toEqual({ name: 'EyeReport', address: user })
+    expect(mailFromProblem(service)).toBeNull()
+    expect(mailFromProblem({ MAIL_FROM: 'EyeReport', SMTP_USER: 'resend' })).toContain('MAIL_FROM_ADDRESS')
+    expect(mailFromProblem({ ...service, MAIL_FROM_ADDRESS: 'not an address' })).toContain('must be an email')
   })
   it('explains what cannot work', () => {
-    expect(mailFromProblem('EyeReport', '')).toContain('SMTP_USER')
-    expect(mailFromProblem('EyeReport <news@eyemedia.ng>', 'no-reply@eyemedia.ng')).toContain('same address')
+    expect(mailFromProblem({ MAIL_FROM: 'EyeReport', SMTP_USER: '' })).toContain('SMTP_USER')
+    expect(mailFromProblem({ MAIL_FROM: 'EyeReport <news@eyemedia.ng>', SMTP_USER: user })).toContain('same address')
   })
 })

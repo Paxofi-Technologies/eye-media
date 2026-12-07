@@ -40,6 +40,28 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    it sends a test email to the no-reply mailbox (or to `MAIL_TEST_TO` if you set it) and says exactly what is
    wrong if it fails.
 
+   **Emails accepted but never arriving at Gmail.** The mail test only proves the server took the email. Set
+   `MAIL_TEST_TO` to a Gmail address, run the test again, then look the address up in cPanel → **Track Delivery**: it
+   shows Gmail's reason. Gmail refuses mail from a server with no matching **reverse DNS** (cPanel → Email Deliverability
+   shows "Reverse DNS" as a problem). Only the host can fix that: ask Truehost support to set the reverse DNS (PTR) of the
+   server's sending IP to its hostname (e.g. `das132.truehost.cloud`).
+
+   **Using an email service instead (recommended for sign-up codes).** A shared server's reputation is outside our
+   control. An email delivery service such as Brevo (free up to 300 emails a day) or Resend (3,000 a month) delivers
+   reliably. In the service: add the domain `eyemedia.ng` and add the DNS records it lists in **Cloudflare** (the DKIM
+   record, and its `include:` added to the existing SPF record, so there is only one `v=spf1` record). Then change:
+
+   | Name | Brevo | Resend |
+   |---|---|---|
+   | `SMTP_HOST` | `smtp-relay.brevo.com` | `smtp.resend.com` |
+   | `SMTP_PORT` | `587` | `465` |
+   | `SMTP_USER` | the SMTP login Brevo shows (ends in `@smtp-brevo.com`) | `resend` |
+   | `SMTP_PASS` | the SMTP key Brevo creates | an API key |
+   | `MAIL_FROM_ADDRESS` | `no-reply@eyemedia.ng` | `no-reply@eyemedia.ng` |
+
+   Delete `SMTP_TLS_SERVERNAME` (it is only for `localhost`), Save, restart, and run **eyereport:mail-test** with
+   `MAIL_TEST_TO` set to a Gmail address.
+
    If cPanel says it **skipped an environment variable** when you save or run a script, one name or value was not accepted.
    Check every name is spelled exactly as above (capital letters, underscores, no spaces) and no value has a line break.
 
@@ -79,3 +101,5 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 | *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
 | Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |
+| Mail test works but codes never reach Gmail | The server has no reverse DNS, so Gmail refuses its mail | Check cPanel → **Track Delivery** for the reason. Ask Truehost to set reverse DNS, or use an email service (step 5). |
+| Mail test says to set `MAIL_FROM_ADDRESS` | An email service's login is not an email address | Set `MAIL_FROM_ADDRESS=no-reply@eyemedia.ng` (step 5). |

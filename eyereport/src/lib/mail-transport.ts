@@ -48,25 +48,38 @@ export function explainMailError(err: unknown): string {
 
 const EMAIL = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/
 
+type MailEnv = { MAIL_FROM?: string; MAIL_FROM_ADDRESS?: string; SMTP_USER?: string; [key: string]: string | undefined }
+
 /**
- * The sender. MAIL_FROM may be a full `EyeReport <no-reply@eyemedia.ng>`, a bare address, or just a name: cPanel's
- * environment screen deletes anything between < and > when saving, so a name alone is completed with SMTP_USER.
+ * The sender, from:
+ * - MAIL_FROM: the sender name (e.g. EyeReport). A full `EyeReport <no-reply@eyemedia.ng>` or a bare address also
+ *   work, but cPanel's environment screen deletes anything between < and > when saving.
+ * - MAIL_FROM_ADDRESS: the sender address, needed with an email service (Brevo, Resend, …) whose SMTP_USER is a
+ *   login rather than an address. Without it, a cPanel mailbox's SMTP_USER is the address.
  */
-export function resolveFrom(from: string | undefined, user: string | undefined): { name: string; address: string } | null {
-  const f = from?.trim() ?? ''
-  const u = user?.trim() ?? ''
+export function resolveFrom(env: MailEnv): { name: string; address: string } | null {
+  const f = env.MAIL_FROM?.trim() ?? ''
+  const u = env.SMTP_USER?.trim() ?? ''
+  const a = env.MAIL_FROM_ADDRESS?.trim() ?? ''
   const full = /^(.*?)\s*<([^<>\s]+)>$/.exec(f)
-  if (full && EMAIL.test(full[2]!)) return { name: full[1]!.replace(/^"|"$/g, '').trim(), address: full[2]! }
+  const name = (full ? full[1]! : EMAIL.test(f) ? '' : f).replace(/[<>"]/g, '').trim()
+  if (EMAIL.test(a)) return { name: name || 'EyeReport', address: a }
+  if (full && EMAIL.test(full[2]!)) return { name, address: full[2]! }
   if (EMAIL.test(f)) return { name: '', address: f }
-  if (EMAIL.test(u)) return { name: f.replace(/[<>"]/g, '').trim() || 'EyeReport', address: u }
+  // Brevo's SMTP login looks like an address but cannot be a sender.
+  if (EMAIL.test(u) && !/@smtp-brevo\.com$/i.test(u)) return { name: name || 'EyeReport', address: u }
   return null
 }
 
 /** Explains a sender that cannot work. Returns a problem, or null. */
-export function mailFromProblem(from: string | undefined, user: string | undefined): string | null {
-  const resolved = resolveFrom(from, user)
-  if (!resolved) return 'Set SMTP_USER to the mailbox address (e.g. no-reply@eyemedia.ng) and MAIL_FROM to the sender name (e.g. EyeReport).'
-  if (user?.trim() && resolved.address.toLowerCase() !== user.trim().toLowerCase())
-    return `MAIL_FROM should use the same address as SMTP_USER, or the mail server may refuse it. Set MAIL_FROM to just: EyeReport`
+export function mailFromProblem(env: MailEnv): string | null {
+  if (env.MAIL_FROM_ADDRESS?.trim() && !EMAIL.test(env.MAIL_FROM_ADDRESS.trim())) return 'MAIL_FROM_ADDRESS must be an email address, e.g. no-reply@eyemedia.ng'
+  const resolved = resolveFrom(env)
+  if (!resolved)
+    return 'No sender address. With a cPanel mailbox, set SMTP_USER to its address (e.g. no-reply@eyemedia.ng). With an email service, set MAIL_FROM_ADDRESS=no-reply@eyemedia.ng.'
+  const u = env.SMTP_USER?.trim() ?? ''
+  // A cPanel mailbox only sends as itself; an email service's login is not an address, so there is nothing to match.
+  if (EMAIL.test(u) && !env.MAIL_FROM_ADDRESS?.trim() && resolved.address.toLowerCase() !== u.toLowerCase())
+    return 'MAIL_FROM should use the same address as SMTP_USER, or the mail server may refuse it. Set MAIL_FROM to just: EyeReport'
   return null
 }

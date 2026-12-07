@@ -38,8 +38,10 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   line('SMTP_PORT', port === '465' || port === '587' ? 'ok' : 'warn', port === '465' || port === '587' ? `${port}.` : 'Usually 465 (or 587).')
   if (env.SMTP_HOST?.trim() === 'localhost' && !env.SMTP_TLS_SERVERNAME?.trim())
     line('SMTP_TLS_SERVERNAME', 'error', 'Needed with SMTP_HOST=localhost: the server name from Email Accounts → Connect Devices (Outgoing Server).')
+  else if (env.SMTP_TLS_SERVERNAME?.trim() && env.SMTP_HOST?.trim() && env.SMTP_HOST.trim() !== 'localhost')
+    line('SMTP_TLS_SERVERNAME', 'error', 'Only for SMTP_HOST=localhost. With an email service, delete it: the certificate check would fail.')
   else if (env.SMTP_TLS_SERVERNAME?.trim()) line('SMTP_TLS_SERVERNAME', 'ok', 'Set. Run eyereport:mail-test to confirm it matches the certificate.')
-  const from = mailFromProblem(env.MAIL_FROM, env.SMTP_USER)
+  const from = mailFromProblem(env)
   line('MAIL_FROM', from ? 'error' : 'ok', from ?? 'Looks right.')
 
   if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set: photo upload is switched off.')
