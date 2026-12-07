@@ -18,6 +18,8 @@ export function mailMethod(env: { MAIL_METHOD?: string; BREVO_API_KEY?: string; 
 }
 export const MAIL_METHOD_INVALID = 'MAIL_METHOD must be api (Brevo web API) or smtp.'
 
+import { request } from 'node:https'
+
 export const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email'
 
 export type BrevoMail = { from: { name: string; address: string }; to: string; subject: string; text: string; html?: string }
@@ -40,23 +42,42 @@ export function brevoKeyProblem(key: string | undefined): string | null {
   return null
 }
 
-export async function sendViaBrevo(key: string, mail: BrevoMail, fetchImpl: typeof fetch = fetch): Promise<void> {
-  const res = await fetchImpl(BREVO_ENDPOINT, {
-    method: 'POST',
-    headers: { 'api-key': key.trim(), 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({
+/** An HTTPS POST. Kept small so tests can replace it. */
+export type Post = (url: string, headers: Record<string, string>, body: string) => Promise<{ status: number; body: string }>
+
+/**
+ * Uses node:https, not fetch: Node's fetch starts a WebAssembly parser, which cannot get memory under the 4 GB
+ * address-space limit CloudLinux puts on cPanel accounts ("Cannot allocate Wasm memory").
+ */
+export const httpsPost: Post = (url, headers, body) =>
+  new Promise((resolve, reject) => {
+    const req = request(url, { method: 'POST', headers: { ...headers, 'content-length': Buffer.byteLength(body) }, timeout: 15_000 }, (res) => {
+      const chunks: Buffer[] = []
+      res.on('data', (c: Buffer) => chunks.push(c))
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') }))
+      res.on('error', reject)
+    })
+    req.on('timeout', () => req.destroy(Object.assign(new Error('Brevo did not answer in time'), { name: 'TimeoutError' })))
+    req.on('error', reject)
+    req.end(body)
+  })
+
+export async function sendViaBrevo(key: string, mail: BrevoMail, post: Post = httpsPost): Promise<void> {
+  const res = await post(
+    BREVO_ENDPOINT,
+    { 'api-key': key.trim(), 'content-type': 'application/json', accept: 'application/json' },
+    JSON.stringify({
       sender: { name: mail.from.name || 'EyeReport', email: mail.from.address },
       to: [{ email: mail.to }],
       subject: mail.subject,
       textContent: mail.text,
       ...(mail.html ? { htmlContent: mail.html } : {}),
     }),
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (res.ok) return
-  let detail = res.statusText
+  )
+  if (res.status >= 200 && res.status < 300) return
+  let detail = `HTTP ${res.status}`
   try {
-    const body = (await res.json()) as { message?: string; code?: string }
+    const body = JSON.parse(res.body) as { message?: string; code?: string }
     detail = [body.code, body.message].filter(Boolean).join(': ') || detail
   } catch {
     /* not JSON */
@@ -67,9 +88,9 @@ export async function sendViaBrevo(key: string, mail: BrevoMail, fetchImpl: type
 /** A plain explanation of a failed Brevo send, for logs and the mail test. Never includes the key. */
 export function explainBrevoError(err: unknown): string {
   if (!(err instanceof BrevoError)) {
-    const e = err as { name?: string; message?: string; cause?: { code?: string } }
+    const e = err as { name?: string; message?: string; code?: string; cause?: { code?: string } }
     if (e?.name === 'TimeoutError') return 'Brevo did not answer within 15 seconds. Try again; if it keeps happening, ask the host whether outgoing HTTPS is allowed.'
-    return `Could not reach Brevo (${e?.cause?.code ?? e?.message ?? String(err)}). Ask the host whether outgoing HTTPS to api.brevo.com is allowed.`
+    return `Could not reach Brevo (${e?.code ?? e?.cause?.code ?? e?.message ?? String(err)}). Ask the host whether outgoing HTTPS to api.brevo.com is allowed.`
   }
   const d = err.detail
   let hint = ''
