@@ -1,5 +1,6 @@
 'use client'
 
+import { formatDistance, isPreciseLocation } from '@/lib/location'
 import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
 import { createReport, type ReportFormState } from './actions'
@@ -166,8 +167,18 @@ export function ReportForm({
         <div className="field">
           {spot ? (
             <p className="field-hint" data-testid="location-added">
-              Your location is added (accurate to about {Math.round(spot.accuracy)} m). Only our editors see the exact spot; the public map shows the
-              area. <button type="button" className="link-button" onClick={() => setSpot(null)}>Remove it</button>
+              {isPreciseLocation(spot.accuracy) ? (
+                <>
+                  Your location is added (accurate to about {formatDistance(spot.accuracy)}). Only our editors see the exact spot; the public map
+                  shows the area.{' '}
+                </>
+              ) : (
+                <>
+                  Your device could only find your approximate area (within about {formatDistance(spot.accuracy)}), so editors will rely on the
+                  address you type. For the exact spot, turn on location (GPS) on your phone and try again.{' '}
+                </>
+              )}
+              <button type="button" className="link-button" onClick={() => setSpot(null)}>Remove it</button>
             </p>
           ) : (
             <button type="button" className="btn btn-ghost btn-sm" onClick={locate}>

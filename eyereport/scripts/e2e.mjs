@@ -59,7 +59,8 @@ let browser
 try {
   await waitForApp()
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  // A laptop-style network guess (50 km), the case that must not be treated as the exact spot.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 6.63, longitude: 3.22, accuracy: 50_000 } })
 
   // Headers
   const res = await fetch(`${BASE}/`)
@@ -167,6 +168,9 @@ try {
   await page.selectOption('#state', 'Lagos')
   await page.fill('#area', 'Surulere')
   await page.fill('#locationText', 'Ward 4 primary school, Bode Thomas Street')
+  await page.click('text=Add my current location')
+  await page.waitForSelector('[data-testid=location-added]')
+  check('a network-guessed location is called an approximate area', (await page.textContent('[data-testid=location-added]')).includes('approximate area (within about 50 km)'))
   // A photo, as a phone would pick it (PNG here: the form turns it into a smaller JPEG before upload).
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas')
@@ -275,6 +279,7 @@ try {
   check('the queue finds a report by reference', (await staff.$$('[data-testid=queue] tbody tr')).length === 1)
 
   await staff.goto(`${BASE}/admin/reports/${reference}`)
+  check('staff see an approximate location as an area, not a spot', (await staff.textContent('main')).includes('Approximate area only, within about 50 km'))
   const staffPhoto = await staff
     .waitForFunction(() => { const img = document.querySelector('[data-testid=photos] img'); return img && img.complete && img.naturalWidth > 0 }, null, { timeout: 10_000 })
     .then(() => true, () => false)
