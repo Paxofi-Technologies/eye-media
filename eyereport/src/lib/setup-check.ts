@@ -1,5 +1,5 @@
 import { mailFromProblem } from './mail-transport'
-import { brevoKeyProblem } from './brevo'
+import { MAIL_METHOD_INVALID, brevoKeyProblem, mailMethod } from './brevo'
 
 /**
  * Checks the cPanel environment variables without ever printing a value (they hold passwords).
@@ -31,9 +31,15 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   else if (secret.length < 32) line('IP_HASH_SECRET', 'warn', 'Shorter than 32 characters. Use the one suggested below.')
   else line('IP_HASH_SECRET', 'ok', 'Set.')
 
-  if (env.BREVO_API_KEY?.trim()) {
-    const key = brevoKeyProblem(env.BREVO_API_KEY)
-    line('BREVO_API_KEY', key ? 'error' : 'ok', key ?? "Set. Email goes through Brevo's web API; the SMTP settings are not used.")
+  const method = mailMethod(env)
+  const chosen = env.MAIL_METHOD?.trim() ? '' : ' (MAIL_METHOD not set, so chosen from the settings present)'
+  if (method === 'invalid') line('MAIL_METHOD', 'error', MAIL_METHOD_INVALID)
+  else if (method === 'api') line('MAIL_METHOD', 'ok', `api: email goes through Brevo's web API${chosen}. The SMTP settings are kept but not used.`)
+  else if (method === 'smtp') line('MAIL_METHOD', 'ok', `smtp${chosen}.${env.BREVO_API_KEY?.trim() ? ' BREVO_API_KEY is kept but not used.' : ''}`)
+  if (method === 'api') {
+    const key = env.BREVO_API_KEY?.trim() ? brevoKeyProblem(env.BREVO_API_KEY) : null
+    if (!env.BREVO_API_KEY?.trim()) missing('BREVO_API_KEY', ' Brevo → SMTP & API → API Keys.')
+    else line('BREVO_API_KEY', key ? 'error' : 'ok', key ?? 'Set.')
     if (!env.MAIL_FROM?.trim()) missing('MAIL_FROM', ' Set it to: EyeReport')
     else line('MAIL_FROM', 'ok', 'Set.')
     const from = mailFromProblem(env)

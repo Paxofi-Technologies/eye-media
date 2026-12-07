@@ -3,6 +3,21 @@
  * port, as Truehost's shared hosting does. Set BREVO_API_KEY (Brevo → SMTP & API → API Keys); the sender comes from
  * MAIL_FROM and MAIL_FROM_ADDRESS. Shared by the app and the mail test, so no `server-only` here.
  */
+/**
+ * Which way email goes. MAIL_METHOD=api (Brevo's web API) or MAIL_METHOD=smtp switches between them, so both sets of
+ * settings can stay saved. Unset: the API if BREVO_API_KEY is set, otherwise SMTP if SMTP_HOST is set.
+ */
+export type MailMethod = 'api' | 'smtp'
+export function mailMethod(env: { MAIL_METHOD?: string; BREVO_API_KEY?: string; SMTP_HOST?: string; [key: string]: string | undefined }): MailMethod | 'invalid' | null {
+  const m = env.MAIL_METHOD?.trim().toLowerCase()
+  if (m === 'api' || m === 'smtp') return m
+  if (m) return 'invalid'
+  if (env.BREVO_API_KEY?.trim()) return 'api'
+  if (env.SMTP_HOST?.trim()) return 'smtp'
+  return null
+}
+export const MAIL_METHOD_INVALID = 'MAIL_METHOD must be api (Brevo web API) or smtp.'
+
 export const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email'
 
 export type BrevoMail = { from: { name: string; address: string }; to: string; subject: string; text: string; html?: string }

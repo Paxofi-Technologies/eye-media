@@ -66,11 +66,17 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    shared hosting), send through **Brevo's web API** instead: it uses normal HTTPS, which hosts do not block.
    1. Brevo → **SMTP & API** → **API Keys** → **Generate a new API key**. It starts with `xkeysib-` (the SMTP key,
       `xsmtpsib-`, does not work here).
-   2. In cPanel add `BREVO_API_KEY` = that key. Keep `MAIL_FROM` = `EyeReport` and
-      `MAIL_FROM_ADDRESS` = `no-reply@eyemedia.ng`. The `SMTP_…` variables are then ignored; you can delete them.
-   3. Save, restart, run **eyereport:check-setup**, then **eyereport:mail-test**.
+   2. In cPanel add `BREVO_API_KEY` = that key and `MAIL_METHOD` = `api`. Keep `MAIL_FROM` = `EyeReport` and
+      `MAIL_FROM_ADDRESS` = `no-reply@eyemedia.ng`.
+   3. Save, restart, run **eyereport:check-setup** (its `MAIL_METHOD` line says which way email goes), then
+      **eyereport:mail-test**.
    4. If the test says Brevo does not recognise the IP address, it prints the server's address: add it in Brevo →
       **Security → Authorised IPs** (or turn that blocking off), and run the test again.
+
+   **Switching between the two.** Keep both sets of settings saved and change only `MAIL_METHOD`: `api` for Brevo's
+   web API, `smtp` for the `SMTP_…` settings (for example after moving to a host that allows outgoing mail, or to go
+   back to a cPanel mailbox). Save and restart after changing it. Without `MAIL_METHOD`, EyeReport uses the web API
+   whenever `BREVO_API_KEY` is set.
 
    If cPanel says it **skipped an environment variable** when you save or run a script, one name or value was not accepted.
    Check every name is spelled exactly as above (capital letters, underscores, no spaces) and no value has a line break.
@@ -112,6 +118,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 | Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |
 | Mail test works but codes never reach Gmail | The server has no reverse DNS, so Gmail refuses its mail | Check cPanel → **Track Delivery** for the reason. Ask Truehost to set reverse DNS, or use an email service (step 5). |
-| Mail test says `ECONNREFUSED` on 587 and 2525 | The host blocks outgoing mail ports | Use Brevo's web API: `BREVO_API_KEY` (step 5). |
+| Mail test says `ECONNREFUSED` on 587 and 2525 | The host blocks outgoing mail ports | Use Brevo's web API: `BREVO_API_KEY` and `MAIL_METHOD=api` (step 5). |
+| check-setup says `MAIL_METHOD` is wrong | A value other than `api` or `smtp` | Set it to `api` or `smtp`, Save, restart. |
 | Mail test says Brevo does not recognise the IP address | Brevo's Authorised IPs protection | Add the address the test prints in Brevo → Security → Authorised IPs. |
 | Mail test says to set `MAIL_FROM_ADDRESS` | An email service's login is not an email address | Set `MAIL_FROM_ADDRESS=no-reply@eyemedia.ng` (step 5). |

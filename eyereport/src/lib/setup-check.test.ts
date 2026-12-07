@@ -38,6 +38,15 @@ describe('checkSetup', () => {
     expect(level({ ...api, BREVO_API_KEY: 'xsmtpsib-abc' }, 'BREVO_API_KEY')?.level).toBe('error')
     expect(level({ ...api, MAIL_FROM_ADDRESS: undefined }, 'MAIL_FROM_ADDRESS')?.level).toBe('error')
   })
+  it('switches between the web API and SMTP with MAIL_METHOD, keeping both saved', () => {
+    const both = { ...good, MAIL_FROM: 'EyeReport', MAIL_FROM_ADDRESS: 'no-reply@eyemedia.ng', BREVO_API_KEY: 'xkeysib-abc123' }
+    expect(level(both, 'BREVO_API_KEY')?.level).toBe('ok')
+    expect(level({ ...both, MAIL_METHOD: 'smtp' }, 'SMTP_HOST')?.level).toBe('ok')
+    expect(level({ ...both, MAIL_METHOD: 'smtp' }, 'BREVO_API_KEY')).toBeUndefined()
+    expect(level({ ...both, MAIL_METHOD: 'api' }, 'SMTP_HOST')).toBeUndefined()
+    expect(level({ ...both, MAIL_METHOD: 'api', BREVO_API_KEY: undefined }, 'BREVO_API_KEY')?.level).toBe('error')
+    expect(level({ ...both, MAIL_METHOD: 'brevo' }, 'MAIL_METHOD')?.level).toBe('error')
+  })
   it('finds the problems seen on cPanel', () => {
     expect(level({ ...good, IP_HASH_SECRET: undefined }, 'IP_HASH_SECRET')?.note).toContain('skipped')
     expect(level({ ...good, IP_HASH_SECRET: 'P9z"AU£' + 'x'.repeat(40) }, 'IP_HASH_SECRET')?.level).toBe('error')

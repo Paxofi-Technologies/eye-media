@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BREVO_ENDPOINT, BrevoError, brevoKeyProblem, explainBrevoError, sendViaBrevo } from './brevo'
+import { BREVO_ENDPOINT, BrevoError, brevoKeyProblem, explainBrevoError, mailMethod, sendViaBrevo } from './brevo'
 import { explainMailError } from './mail-transport'
 
 const mail = { from: { name: 'EyeReport', address: 'no-reply@eyemedia.ng' }, to: 'someone@gmail.com', subject: 'Code', text: '123456', html: '<p>123456</p>' }
@@ -37,5 +37,14 @@ describe('Brevo web API', () => {
   it('spots an SMTP key used as the API key', () => {
     expect(brevoKeyProblem('xsmtpsib-abc')).toContain('API key')
     expect(brevoKeyProblem('xkeysib-abc')).toBeNull()
+  })
+  it('chooses the method: MAIL_METHOD first, then whichever is set up', () => {
+    const both = { BREVO_API_KEY: 'xkeysib-k', SMTP_HOST: 'localhost' }
+    expect(mailMethod(both)).toBe('api')
+    expect(mailMethod({ ...both, MAIL_METHOD: ' SMTP ' })).toBe('smtp')
+    expect(mailMethod({ ...both, MAIL_METHOD: 'api' })).toBe('api')
+    expect(mailMethod({ SMTP_HOST: 'localhost' })).toBe('smtp')
+    expect(mailMethod({ ...both, MAIL_METHOD: 'brevo' })).toBe('invalid')
+    expect(mailMethod({})).toBeNull()
   })
 })
