@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { formatDistance, isPreciseLocation, mapZoomFor } from '@/lib/location'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AUDIT_LABELS, recordAudit } from '@/lib/audit'
@@ -103,16 +104,31 @@ export default async function StaffReportPage({ params, searchParams }: { params
             {report.latitude && report.longitude && (
               <div>
                 <dt>Phone location (staff only)</dt>
-                <dd>
-                  <a
-                    href={`https://www.openstreetmap.org/?mlat=${report.latitude}&mlon=${report.longitude}#map=17/${report.latitude}/${report.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {report.latitude}, {report.longitude}
-                  </a>
-                  {report.locationAccuracyM ? ` (within about ${report.locationAccuracyM} m)` : ''}
-                </dd>
+                {isPreciseLocation(report.locationAccuracyM) ? (
+                  <dd>
+                    <a
+                      href={`https://www.openstreetmap.org/?mlat=${report.latitude}&mlon=${report.longitude}#map=17/${report.latitude}/${report.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {report.latitude}, {report.longitude}
+                    </a>
+                    {` (within about ${formatDistance(report.locationAccuracyM!)})`}
+                  </dd>
+                ) : (
+                  <dd>
+                    Approximate area only
+                    {report.locationAccuracyM ? `, within about ${formatDistance(report.locationAccuracyM)}` : ''}.{' '}
+                    <a
+                      href={`https://www.openstreetmap.org/#map=${mapZoomFor(report.locationAccuracyM)}/${report.latitude}/${report.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      See the area
+                    </a>
+                    <span style={{ color: 'var(--fg-lo)' }}> · The device guessed from its network, not GPS: rely on the address.</span>
+                  </dd>
+                )}
               </div>
             )}
             <div>

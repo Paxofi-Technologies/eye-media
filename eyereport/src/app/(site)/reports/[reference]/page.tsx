@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { isPreciseLocation } from '@/lib/location'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireCitizen } from '@/lib/citizen-auth'
@@ -105,7 +106,11 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           <dd>
             {report.locationText}
             {report.pollingUnit ? ` · Polling unit: ${report.pollingUnit}` : ''}
-            {report.latitude ? ' · Your location was shared with our editors' : ''}
+            {report.latitude
+              ? isPreciseLocation(report.locationAccuracyM)
+                ? ' · Your location was shared with our editors'
+                : ' · Your approximate area was shared with our editors'
+              : ''}
           </dd>
         </div>
         <div>
