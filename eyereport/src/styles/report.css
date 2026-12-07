@@ -57,3 +57,37 @@
 .thread li.internal { border-left-color: var(--warning-fg); background: color-mix(in srgb, var(--warning-fg) 5%, var(--surface)); }
 .thread .who { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; color: var(--fg-lo); text-transform: uppercase; margin-bottom: 4px; }
 .thread .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; }
+
+/* Public feed, map and council pages (D38). */
+.public-title { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.15; margin: 0 0 10px; overflow-wrap: anywhere; }
+.feed-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 20px; }
+.feed-filter label { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-lo); }
+.feed-filter select { min-width: 200px; }
+.feed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.feed-item { display: flex; gap: 14px; border: 1px solid var(--border); background: var(--surface); padding: 14px; }
+.feed-thumb { width: 120px; height: 90px; object-fit: cover; flex: none; border: 1px solid var(--border); }
+.feed-body { min-width: 0; flex: 1; }
+.feed-body h3 { font-size: 1.02rem; font-weight: 800; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.feed-body h3 a { color: inherit; text-decoration: none; }
+.feed-body h3 a:hover { text-decoration: underline; }
+.feed-body p { margin: 0 0 6px; color: var(--fg-mid); overflow-wrap: anywhere; }
+.feed-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--fg-lo); margin: 0; }
+.feed-meta a { color: inherit; }
+.pager { display: flex; justify-content: space-between; margin: 20px 0 0; font-weight: 700; }
+.report-map { width: 100%; height: min(65vh, 560px); border: 1px solid var(--border); margin: 0 0 20px; background: var(--surface); }
+.map-popup a { font-weight: 800; color: #111; }
+.map-popup p { margin: 4px 0 0; font-size: 0.78rem; color: #555; }
+.zone { margin-top: 28px; }
+.state-grid, .council-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.state-grid a, .council-list > li > a { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border); background: var(--surface); padding: 12px 14px; text-decoration: none; color: inherit; }
+.state-grid a:hover, .council-list > li > a:hover { border-color: var(--fg-lo); }
+.state-grid span, .council-list span { font-size: 0.78rem; color: var(--fg-lo); }
+.council-list { margin-top: 16px; }
+.council-list ul { list-style: none; margin: 6px 0 0 12px; padding: 0; font-size: 0.86rem; }
+.council-list ul a { display: flex; gap: 8px; justify-content: space-between; padding: 3px 0; color: var(--fg-mid); }
+.council-actions { margin: 16px 0 28px; }
+@media (max-width: 560px) {
+  .feed-thumb { width: 84px; height: 64px; }
+  .feed-filter select { min-width: 0; width: 100%; }
+  .feed-filter label { flex: 1 1 100%; }
+}

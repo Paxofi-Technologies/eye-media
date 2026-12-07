@@ -118,6 +118,9 @@ export const reports = mysqlTable(
     description: text('description').notNull(),
     occurredAt: ts('occurred_at').notNull(),
     state: varchar('state', { length: 40 }).notNull(),
+    // The local council (LGA or Lagos LCDA) within the state, as a slug from src/lib/councils-data.ts (D38). Empty for
+    // older reports whose free-text area named no council; staff can set it.
+    council: varchar('council', { length: 80 }),
     area: varchar('area', { length: 120 }),
     locationText: varchar('location_text', { length: 200 }).notNull(),
     pollingUnit: varchar('polling_unit', { length: 120 }),
@@ -145,6 +148,7 @@ export const reports = mysqlTable(
     index('reports_status_idx').on(t.status, t.createdAt),
     index('reports_category_idx').on(t.categoryId),
     index('reports_state_idx').on(t.state),
+    index('reports_council_idx').on(t.state, t.council, t.status),
   ],
 )
 

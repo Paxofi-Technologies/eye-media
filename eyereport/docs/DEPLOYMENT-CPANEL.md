@@ -117,6 +117,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 | *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
 | Staff sign-in says the email and password do not match | Wrong password, or the account was deactivated | Ask an administrator for a new one-time password (Staff → New one-time password). |
 | Codes go to spam | The domain has no SPF/DKIM for the mail server | cPanel → **Email Deliverability** → repair SPF and DKIM for eyemedia.ng. |
+| An older report shows the local government as “Not set” | It was sent before reports chose their local government, and its area did not name one exactly | Open it in the staff area and choose the local government under **Local government → Set it**. |
 | Mail test works but codes never reach Gmail | The server has no reverse DNS, so Gmail refuses its mail | Check cPanel → **Track Delivery** for the reason. Ask Truehost to set reverse DNS, or use an email service (step 5). |
 | Mail test says `ECONNREFUSED` on 587 and 2525 | The host blocks outgoing mail ports | Use Brevo's web API: `BREVO_API_KEY` and `MAIL_METHOD=api` (step 5). |
 | check-setup says `MAIL_METHOD` is wrong | A value other than `api` or `smtp` | Set it to `api` or `smtp`, Save, restart. |

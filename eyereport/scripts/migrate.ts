@@ -1,7 +1,10 @@
 import 'dotenv/config'
 import path from 'node:path'
 import { migrate } from 'drizzle-orm/mysql2/migrator'
+import { and, eq, isNull } from 'drizzle-orm'
 import { createDb } from '../src/db/client'
+import { reports } from '../src/db/schema'
+import { matchCouncil } from '../src/lib/councils'
 
 /**
  * Explains what is wrong with DATABASE_URL without ever printing it (it holds the password).
@@ -31,9 +34,26 @@ export async function runMigrations(url: string, migrationsFolder: string = defa
   const { db, pool } = createDb(url, 1)
   try {
     await migrate(db, { migrationsFolder })
+    await linkCouncils(db)
   } finally {
     await pool.end()
   }
+}
+
+/**
+ * Reports sent before the council list existed have the council only in their free-text area ("IFO"). Link those
+ * whose area names exactly one council in their state (D38); the rest are left for staff to set. Safe to repeat.
+ */
+export async function linkCouncils(db: ReturnType<typeof createDb>['db']): Promise<number> {
+  const rows = await db.select({ id: reports.id, state: reports.state, area: reports.area }).from(reports).where(isNull(reports.council))
+  let linked = 0
+  for (const r of rows) {
+    const c = matchCouncil(r.state, r.area)
+    if (!c) continue
+    await db.update(reports).set({ council: c.slug }).where(and(eq(reports.id, r.id), isNull(reports.council)))
+    linked++
+  }
+  return linked
 }
 
 /** `drizzle/` next to the scripts folder: repo root in dev, `server/` in the cPanel release. */

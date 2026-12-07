@@ -7,6 +7,7 @@ import { recordAudit } from '@/lib/audit'
 import { statusMail } from '@/lib/citizen-mail'
 import { sendMail } from '@/lib/mail'
 import { explainMailError } from '@/lib/mail-transport'
+import { findCouncil } from '@/lib/councils'
 import { checkModeration, isModerationAction, RULES } from '@/lib/moderation'
 import { can } from '@/lib/rbac'
 import { authorize, NotAllowed } from '@/lib/staff-auth'
@@ -115,4 +116,29 @@ export async function addNote(formData: FormData) {
   await db.insert(schema.reportMessages).values({ reportId: report.id, author: 'staff', staffId: me.id, staffName: me.name, internal: true, body })
   await recordAudit(me, 'report.note', { type: 'report', id: report.id, label: `${reference} ${report.title}` })
   back(reference, 'noted')
+}
+
+/** Sets or corrects a report's local government (older reports had it only as free text). */
+export async function setCouncil(formData: FormData) {
+  const reference = text(formData.get('reference'), 12)
+  if (!REF.test(reference)) redirect('/admin')
+  let me
+  try {
+    me = await authorize('queue.moderate')
+  } catch (e) {
+    if (e instanceof NotAllowed) back(reference, 'forbidden')
+    throw e
+  }
+  const [report] = await db
+    .select({ id: schema.reports.id, title: schema.reports.title, state: schema.reports.state, council: schema.reports.council })
+    .from(schema.reports)
+    .where(eq(schema.reports.reference, reference))
+    .limit(1)
+  if (!report) redirect('/admin')
+  const council = findCouncil(report.state, text(formData.get('council'), 80))
+  if (!council) back(reference, 'missing_council')
+  if (council!.slug === report.council) back(reference, 'council_set')
+  await db.update(schema.reports).set({ council: council!.slug, updatedAt: new Date() }).where(eq(schema.reports.id, report.id))
+  await recordAudit(me, 'report.council_set', { type: 'report', id: report.id, label: `${reference} ${report.title}` }, `${council!.name}, ${report.state}`)
+  back(reference, 'council_set')
 }

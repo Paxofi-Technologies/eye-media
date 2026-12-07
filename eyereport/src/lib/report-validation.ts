@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { randomCode } from './ids'
+import { findCouncil } from './councils'
 
 export const NG_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo',
@@ -73,7 +74,8 @@ export function reportSchema(now = new Date()) {
         return at
       }),
       state: z.enum(NG_STATES, { error: 'Choose the state.' }),
-      area: optional(120, 'Area or LGA'),
+      council: z.string().trim().max(80).default(''),
+      area: optional(120, 'Area or neighbourhood'),
       locationText: z.string().trim().min(3, 'Say where it happened: a street, landmark or address.').max(200, 'Keep the location under 200 characters.'),
       pollingUnit: optional(120, 'Polling unit'),
       latitude: coord(-90, 90),
@@ -89,6 +91,9 @@ export function reportSchema(now = new Date()) {
         .transform((v) => v === 'on'),
       truthful: z.literal('on', { error: 'Please confirm that this report is true to the best of your knowledge.' }),
       photos: z.array(z.uuid()).max(MAX_PHOTOS, `Add at most ${MAX_PHOTOS} photos.`).default([]),
+    })
+    .superRefine((v, ctx) => {
+      if (!findCouncil(v.state, v.council)) ctx.addIssue({ code: 'custom', path: ['council'], message: 'Choose the local government (LGA or LCDA).' })
     })
     .transform((v) => (v.latitude == null || v.longitude == null ? { ...v, latitude: null, longitude: null, accuracy: null } : v))
 }

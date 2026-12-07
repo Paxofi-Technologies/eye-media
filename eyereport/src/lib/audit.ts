@@ -12,6 +12,7 @@ export type AuditAction =
   | 'user.password_reset'
   | 'user.role_changed'
   | 'report.note'
+  | 'report.council_set'
   | 'report.contact_viewed'
   | 'report.reporter_replied'
   | `report.${ModerationAction}`
@@ -26,6 +27,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   'user.password_reset': 'Reset staff password',
   'user.role_changed': 'Changed staff role',
   'report.note': 'Added an internal note',
+  'report.council_set': 'Set the local government',
   'report.contact_viewed': "Viewed the reporter's contact details",
   'report.reporter_replied': 'Reporter replied with more details',
   'report.start_review': 'Started review',

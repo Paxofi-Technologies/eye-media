@@ -1,5 +1,6 @@
 'use client'
 
+import { councilLabel, councilsIn } from '@/lib/councils'
 import { formatDistance, isPreciseLocation } from '@/lib/location'
 import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
@@ -47,6 +48,7 @@ export function ReportForm({
   const fixed = edited.for === state ? edited.names : new Set<string>()
   const f = Object.fromEntries(Object.entries(state.fields).filter(([k]) => !fixed.has(k)))
   const v = state.values
+  const [chosenState, setChosenState] = useState(v.state ?? '')
   const onEdit = (e: React.FormEvent<HTMLFormElement>) => {
     const name = (e.target as HTMLInputElement).name
     if (name && state.fields[name] && !fixed.has(name)) setEdited({ for: state, names: new Set([...fixed, name]) })
@@ -141,7 +143,7 @@ export function ReportForm({
         <div className="field-row">
           <Field id="state" label="State" error={f.state}>
             {(p) => (
-              <select {...p} name="state" required defaultValue={v.state ?? ''} key={`s-${v.state}`}>
+              <select {...p} name="state" required defaultValue={v.state ?? ''} key={`s-${v.state}`} onChange={(e) => setChosenState(e.target.value)}>
                 <option value="" disabled>
                   Choose a state
                 </option>
@@ -151,10 +153,24 @@ export function ReportForm({
               </select>
             )}
           </Field>
-          <Field id="area" label="Area or LGA (optional)" error={f.area}>
-            {(p) => <input {...p} name="area" maxLength={120} defaultValue={v.area ?? ''} />}
+          <Field id="council" label="Local government (LGA or LCDA)" error={f.council}>
+            {(p) => (
+              <select {...p} name="council" required defaultValue={v.council ?? ''} key={`c-${chosenState}-${v.council}`} disabled={!chosenState}>
+                <option value="" disabled>
+                  {chosenState ? 'Choose the local government' : 'Choose the state first'}
+                </option>
+                {councilsIn(chosenState).map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.kind === 'lga' ? c.name : councilLabel(c)}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
         </div>
+        <Field id="area" label="Area or neighbourhood (optional)" hint="E.g. Ojota, Bode Thomas, Wuse 2." error={f.area}>
+          {(p) => <input {...p} name="area" maxLength={120} defaultValue={v.area ?? ''} />}
+        </Field>
         <Field id="locationText" label="Street, landmark or address" error={f.locationText}>
           {(p) => <input {...p} name="locationText" required maxLength={200} defaultValue={v.locationText ?? ''} />}
         </Field>

@@ -19,7 +19,7 @@ export type ReportFormState = {
   values: Record<string, string>
 }
 
-const FIELDS = ['category', 'title', 'description', 'occurredAt', 'state', 'area', 'locationText', 'pollingUnit', 'latitude', 'longitude', 'accuracy'] as const
+const FIELDS = ['category', 'title', 'description', 'occurredAt', 'state', 'council', 'area', 'locationText', 'pollingUnit', 'latitude', 'longitude', 'accuracy'] as const
 
 export async function createReport(_prev: ReportFormState, form: FormData): Promise<ReportFormState> {
   const me = await getCurrentCitizen()
@@ -79,6 +79,7 @@ export async function createReport(_prev: ReportFormState, form: FormData): Prom
           description: r.description,
           occurredAt: r.occurredAt,
           state: r.state,
+          council: r.council,
           area: r.area,
           locationText: r.locationText,
           pollingUnit: r.pollingUnit,

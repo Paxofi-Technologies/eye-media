@@ -16,6 +16,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <div className="header-row">
           <Logo href="/" sub="REPORT" label="EyeReport home" />
           <nav className="primary" aria-label="EyeReport">
+            <Link href="/feed">Reports</Link>
+            <Link href="/map">Map</Link>
+            <Link href="/councils">Local governments</Link>
             {citizen && (
               <>
                 <Link href="/dashboard">My reports</Link>
