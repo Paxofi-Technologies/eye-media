@@ -15,6 +15,10 @@ export type AuditAction =
   | 'report.council_set'
   | 'report.contact_viewed'
   | 'report.reporter_replied'
+  | 'settings.changed'
+  | 'rating.comment_approved'
+  | 'rating.comment_rejected'
+  | 'rating.rater_viewed'
   | `report.${ModerationAction}`
 
 export const AUDIT_LABELS: Record<string, string> = {
@@ -41,6 +45,10 @@ export const AUDIT_LABELS: Record<string, string> = {
   'report.forward': 'Recorded as passed to an agency',
   'report.resolve': 'Marked as resolved',
   'report.reopen': 'Reopened for review',
+  'settings.changed': 'Changed a site setting',
+  'rating.comment_approved': 'Approved a rating comment',
+  'rating.comment_rejected': 'Did not publish a rating comment',
+  'rating.rater_viewed': 'Viewed who wrote a rating comment',
 }
 
 type Tx = Pick<typeof db, 'insert'>
@@ -48,7 +56,7 @@ type Tx = Pick<typeof db, 'insert'>
 export async function recordAudit(
   actor: { id: string | null; name: string },
   action: AuditAction,
-  target: { type: 'report' | 'staff' | 'auth'; id?: string | null; label?: string | null },
+  target: { type: 'report' | 'staff' | 'auth' | 'settings' | 'rating'; id?: string | null; label?: string | null },
   notes?: string | null,
   tx: Tx = db,
 ) {

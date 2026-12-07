@@ -49,3 +49,14 @@ table.data .sub { color: var(--fg-lo); font-size: 0.76rem; margin-top: 2px; }
 .row-actions form { display: inline-flex; gap: 6px; }
 .row-actions select { padding: 4px 6px; font-size: 0.76rem; background: var(--surface-raised); color: var(--fg); border: 1px solid var(--border); }
 .inactive { opacity: 0.55; }
+.settings-form { max-width: 640px; }
+.settings-form .btn { width: auto; }
+.settings-form fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.settings-form legend { font-weight: 700; font-size: 0.86rem; margin-bottom: 8px; }
+.radio-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.radio-row input { margin-top: 4px; }
+.radio-row .sub { display: block; color: var(--fg-lo); font-size: 0.8rem; font-weight: 400; }
+.comment-card { border: 1px solid var(--border); background: var(--surface); padding: 14px; margin-bottom: 10px; }
+.comment-card blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
+.comment-card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.comment-card .actions form { margin: 0; }

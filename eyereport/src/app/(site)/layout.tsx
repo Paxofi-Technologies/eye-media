@@ -3,10 +3,11 @@ import { Logo } from '@/components/Logo'
 import { getCurrentCitizen } from '@/lib/citizen-auth'
 import { logout } from '@/app/actions'
 import { SiteFooter } from '@/components/SiteFooter'
+import { ratingsVisible } from '@/lib/settings'
 
 /** The citizen side of EyeReport: header with their account links. Staff pages (/admin) have their own. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const citizen = await getCurrentCitizen()
+  const [citizen, showRankings] = await Promise.all([getCurrentCitizen(), ratingsVisible()])
   return (
     <>
       <a className="skip-link" href="#main">
@@ -19,6 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <Link href="/feed">Reports</Link>
             <Link href="/map">Map</Link>
             <Link href="/councils">Local governments</Link>
+            {showRankings && <Link href="/rankings">Rankings</Link>}
             {citizen && (
               <>
                 <Link href="/dashboard">My reports</Link>

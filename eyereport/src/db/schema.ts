@@ -255,6 +255,59 @@ export const auditLog = mysqlTable(
   ],
 )
 
+/* ------------------------------------------------------------------ */
+/* Council ratings (SRS v1.3 FR-16, D39)                               */
+/* ------------------------------------------------------------------ */
+
+export const COMMENT_STATUSES = ['none', 'pending', 'approved', 'rejected'] as const
+
+/**
+ * One citizen's rating of one council for one calendar month (Lagos time), editable during that month. Each of the
+ * nine areas is 1 to 5, or empty when the citizen chose "Not sure". The optional comment is public only once approved.
+ */
+export const councilRatings = mysqlTable(
+  'council_ratings',
+  {
+    id: id(),
+    citizenId: ref('citizen_id')
+      .notNull()
+      .references(() => citizens.id, { onDelete: 'cascade' }),
+    state: varchar('state', { length: 40 }).notNull(),
+    council: varchar('council', { length: 80 }).notNull(),
+    month: char('month', { length: 7 }).notNull(), // 2026-12
+    infrastructure: int('infrastructure'),
+    health: int('health'),
+    water: int('water'),
+    education: int('education'),
+    sanitation: int('sanitation'),
+    agriculture: int('agriculture'),
+    economy: int('economy'),
+    registration: int('registration'),
+    governance: int('governance'),
+    comment: varchar('comment', { length: 500 }),
+    commentStatus: mysqlEnum('comment_status', COMMENT_STATUSES).notNull().default('none'),
+    commentReviewerId: ref('comment_reviewer_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    uniqueIndex('council_ratings_once_unique').on(t.citizenId, t.state, t.council, t.month),
+    index('council_ratings_council_idx').on(t.state, t.council, t.month),
+    index('council_ratings_month_idx').on(t.month),
+    index('council_ratings_comment_idx').on(t.commentStatus, t.updatedAt),
+  ],
+)
+
+/** Settings an administrator changes in the staff area, e.g. whether council ratings are public. */
+export const siteSettings = mysqlTable('site_settings', {
+  key: varchar('key', { length: 60 }).primaryKey(),
+  value: varchar('value', { length: 200 }).notNull(),
+  updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  updatedBy: varchar('updated_by', { length: 120 }),
+})
+
+export type CouncilRating = typeof councilRatings.$inferSelect
+
 export type StaffUser = typeof staffUsers.$inferSelect
 export type StaffRole = (typeof STAFF_ROLES)[number]
 export type ReportMessage = typeof reportMessages.$inferSelect

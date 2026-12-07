@@ -43,6 +43,13 @@
       "when": 1796642607280,
       "tag": "0005_councils",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796644337727,
+      "tag": "0006_council-ratings",
+      "breakpoints": true
     }
   ]
 }

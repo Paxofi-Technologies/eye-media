@@ -102,6 +102,18 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 3. Open `https://reports.eyemedia.ng/api/health`: it should say `{"status":"ok"}`.
 4. Create an account with your own phone number and email, and check that the code arrives (also look in spam).
 
+### Council ratings (switched off until the legal review is signed off)
+Ratings and rankings arrive switched **off**: nobody sees them. An administrator controls them under
+**Staff → Settings**:
+- **Off**: nothing is shown and nobody can rate. Keep this until the legal review (ClickUp 2.13) is signed off.
+- **Preview for staff**: anyone signed in to the staff area sees the rating section on council pages, the
+  *Rankings* page and the *Rate* form, to check the wording. Citizens see nothing.
+- **Public**: everyone sees scores and rankings, and signed-in citizens can rate.
+
+*Ratings needed before a score is shown* (default 10) stops a council getting a score from one or two people.
+Comments people add to a rating wait under **Staff → Rating comments** until a moderator approves them. Every
+change of setting is in the activity log.
+
 ## If something goes wrong
 | What you see | Likely cause | Fix |
 |---|---|---|

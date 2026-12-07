@@ -11,6 +11,7 @@ export const PERMISSIONS = [
   'report.forward', // record that a report was passed to an agency, and its outcome
   'audit.view',
   'users.manage',
+  'settings.manage', // site settings, e.g. switching council ratings on
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -27,7 +28,7 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
 }
 
 export const ROLE_HELP: Record<StaffRole, string> = {
-  admin: 'Everything, including staff accounts.',
+  admin: 'Everything, including staff accounts and site settings.',
   editor: 'Reviews, publishes, records agency follow-up, sees the activity log.',
   moderator: 'Reviews reports and approves them for an editor to publish.',
 }
