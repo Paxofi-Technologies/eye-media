@@ -24,6 +24,12 @@ describe('checkSetup', () => {
     expect(text).not.toContain('p@ss#word')
     expect(text).not.toContain('a'.repeat(64))
   })
+  it('accepts an email service and flags a leftover SMTP_TLS_SERVERNAME', () => {
+    const service = { ...good, SMTP_HOST: 'smtp-relay.brevo.com', SMTP_PORT: '587', SMTP_USER: '8a1b2c001@smtp-brevo.com', MAIL_FROM: 'EyeReport', MAIL_FROM_ADDRESS: 'no-reply@eyemedia.ng', SMTP_TLS_SERVERNAME: undefined }
+    expect(checkSetup(service as unknown as NodeJS.ProcessEnv, databaseUrlProblem).every((l) => l.level === 'ok')).toBe(true)
+    expect(level({ ...service, SMTP_TLS_SERVERNAME: 'das132.example.cloud' }, 'SMTP_TLS_SERVERNAME')?.level).toBe('error')
+    expect(level({ ...service, MAIL_FROM_ADDRESS: undefined }, 'MAIL_FROM')?.level).toBe('error')
+  })
   it('finds the problems seen on cPanel', () => {
     expect(level({ ...good, IP_HASH_SECRET: undefined }, 'IP_HASH_SECRET')?.note).toContain('skipped')
     expect(level({ ...good, IP_HASH_SECRET: 'P9z"AU£' + 'x'.repeat(40) }, 'IP_HASH_SECRET')?.level).toBe('error')
