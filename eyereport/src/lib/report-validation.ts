@@ -31,7 +31,7 @@ export function toLagosLocal(at: Date): string {
   return new Date(at.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 16)
 }
 
-const optional = (max: number, label: string) =>
+export const optional = (max: number, label: string) =>
   z
     .string()
     .trim()
@@ -40,7 +40,7 @@ const optional = (max: number, label: string) =>
     .nullable()
     .default(null)
 
-const coord = (min: number, max: number) =>
+export const coord = (min: number, max: number) =>
   z
     .union([z.literal(''), z.coerce.number().min(min).max(max)])
     .nullable()

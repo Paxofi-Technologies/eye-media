@@ -36,3 +36,22 @@ export async function saveRatingSettings(formData: FormData) {
   revalidatePath('/', 'layout')
   back('saved')
 }
+
+/** Saves who can see government projects (D40). Administrators only; logged. */
+export async function saveProjectSettings(formData: FormData) {
+  let me
+  try {
+    me = await authorize('settings.manage')
+  } catch (e) {
+    if (e instanceof NotAllowed) back('forbidden')
+    throw e
+  }
+  const mode = String(formData.get('projectsMode') ?? '')
+  if (!(RATINGS_MODES as readonly string[]).includes(mode)) back('bad_mode')
+  const before = (await getSettings()).projectsMode
+  if (mode === before) back('unchanged')
+  await saveSetting('projects_mode', mode, me!.name)
+  await recordAudit(me!, 'settings.changed', { type: 'settings', id: null, label: 'Government projects' }, `Projects: ${before} → ${mode}`)
+  revalidatePath('/', 'layout')
+  back('saved')
+}

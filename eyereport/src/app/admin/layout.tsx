@@ -24,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {ready && (
               <>
                 <Link href="/admin">Review queue</Link>
+                <Link href="/admin/projects">Projects</Link>
                 {can(me.role, 'queue.moderate') && <Link href="/admin/ratings">Rating comments</Link>}
                 {can(me.role, 'users.manage') && <Link href="/admin/users">Staff</Link>}
                 {can(me.role, 'settings.manage') && <Link href="/admin/settings">Settings</Link>}

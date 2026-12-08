@@ -12,7 +12,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const me = await getCurrentCitizen()
   if (!me) return jsonError('Please sign in again.', 401)
   const { id } = await params
-  const where = and(eq(schema.reportMedia.id, id), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId))
+  const where = and(eq(schema.reportMedia.id, id), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId))
   const [row] = await db.select().from(schema.reportMedia).where(where).limit(1)
   if (!row) return jsonError('Not found', 404)
   await db.delete(schema.reportMedia).where(where)

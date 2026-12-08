@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { requireStaff } from '@/lib/staff-auth'
 import { getSettings } from '@/lib/settings'
-import { saveRatingSettings } from './actions'
+import { saveProjectSettings, saveRatingSettings } from './actions'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -17,6 +17,12 @@ const MODES = [
   { value: 'off', label: 'Off', help: 'Nobody can see or give ratings. Keep this until the legal review is signed off (ClickUp 2.13).' },
   { value: 'preview', label: 'Preview for staff', help: 'Only signed-in staff see ratings and rankings, to check the pages and wording. Citizens see nothing.' },
   { value: 'public', label: 'Public', help: 'Everyone sees scores and rankings, and signed-in citizens can rate.' },
+]
+
+const PROJECT_MODES = [
+  { value: 'off', label: 'Off', help: 'Nobody can see or log projects. Keep this until the legal review is signed off (ClickUp 2.13).' },
+  { value: 'preview', label: 'Preview for staff', help: 'Only signed-in staff see project pages and the forms, to check them. Citizens see nothing.' },
+  { value: 'public', label: 'Public', help: 'Everyone sees published projects, and signed-in citizens can log projects and send evidence.' },
 ]
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
@@ -52,6 +58,25 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <input id="ratingThreshold" name="ratingThreshold" type="number" min={1} max={1000} step={1} defaultValue={s.ratingThreshold} required />
           <p className="help">A local government only gets a score, and a place in the rankings, once this many people have rated it in the period. The default is 10.</p>
         </div>
+        <button className="btn btn-primary" type="submit">
+          Save
+        </button>
+      </form>
+      <form action={saveProjectSettings} className="panel settings-form" data-testid="projects-settings">
+        <h2>Government projects</h2>
+        <fieldset className="field">
+          <legend>Who can see and log projects</legend>
+          {PROJECT_MODES.map((m) => (
+            <label key={m.value} className="radio-row">
+              <input type="radio" name="projectsMode" value={m.value} defaultChecked={s.projectsMode === m.value} />
+              <span>
+                <strong>{m.label}</strong>
+                <span className="sub">{m.help}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="help">Projects and every update are checked by staff before they appear, whatever this is set to.</p>
         <button className="btn btn-primary" type="submit">
           Save
         </button>

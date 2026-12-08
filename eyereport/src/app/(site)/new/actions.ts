@@ -55,7 +55,7 @@ export async function createReport(_prev: ReportFormState, form: FormData): Prom
     const owned = await db
       .select({ id: schema.reportMedia.id })
       .from(schema.reportMedia)
-      .where(and(inArray(schema.reportMedia.id, r.photos), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId)))
+      .where(and(inArray(schema.reportMedia.id, r.photos), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId)))
     if (owned.length !== r.photos.length) return { error: 'A photo could not be found. Remove it and add it again.', fields: {}, values }
   }
 
@@ -93,7 +93,7 @@ export async function createReport(_prev: ReportFormState, form: FormData): Prom
           await tx
             .update(schema.reportMedia)
             .set({ reportId: id, sortOrder: i })
-            .where(and(eq(schema.reportMedia.id, photoId), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId)))
+            .where(and(eq(schema.reportMedia.id, photoId), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId)))
         }
       })
       reference = candidate

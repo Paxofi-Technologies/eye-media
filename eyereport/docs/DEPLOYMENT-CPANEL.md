@@ -114,6 +114,13 @@ Ratings and rankings arrive switched **off**: nobody sees them. An administrator
 Comments people add to a rating wait under **Staff → Rating comments** until a moderator approves them. Every
 change of setting is in the activity log.
 
+### Government projects (also switched off until the legal review is signed off)
+Project tracking has its own switch under **Staff → Settings → Government projects**, with the same three
+choices (Off, Preview for staff, Public). Whatever it is set to, new projects and every new piece of evidence wait
+under **Staff → Projects** until an editor or administrator publishes or approves them; moderators can turn them
+down. On a project's staff page, editors can also merge a duplicate into the original (all photos and evidence move
+across) or take a project down with a reason.
+
 ## If something goes wrong
 | What you see | Likely cause | Fix |
 |---|---|---|
