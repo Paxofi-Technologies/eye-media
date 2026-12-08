@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { FeedList, Pager } from '@/components/FeedList'
 import { ReportMap } from '@/components/ReportMap'
 import { CouncilRating } from '@/components/CouncilRating'
+import { CouncilFigures } from '@/components/CouncilFigures'
 import { ProjectList } from '@/components/ProjectList'
 import { progressCounts, publicProjects } from '@/lib/project-data'
 import { PROGRESS_LABELS, type Progress } from '@/lib/projects'
@@ -29,8 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ state: st
 }
 
 /**
- * A council page (SRS FR-15, FR-19). An LGA's page also shows the reports of the LCDAs created from it. Council figures
- * (chairman, population, allocation) join this page in step D (ClickUp 2.12). Ratings: D39; projects: D40.
+ * A council page (SRS FR-15, FR-19). An LGA's page also shows the reports of the LCDAs created from it. Figures
+ * (chairman, population, allocations): D41. Ratings: D39. Projects: D40.
  */
 export default async function CouncilPage({ params, searchParams }: { params: Promise<{ state: string; council: string }>; searchParams: Promise<{ page?: string; period?: string; msg?: string }> }) {
   const { state, council } = await params
@@ -81,6 +82,7 @@ export default async function CouncilPage({ params, searchParams }: { params: Pr
           .
         </p>
       )}
+      <CouncilFigures council={c} />
       <div className="council-actions">
         <Link className="btn btn-primary btn-sm" href="/new">
           Report something here

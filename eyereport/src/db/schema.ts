@@ -395,6 +395,43 @@ export const projectUpdates = mysqlTable(
 
 export type Project = typeof projects.$inferSelect
 export type ProjectUpdate = typeof projectUpdates.$inferSelect
+/* ------------------------------------------------------------------ */
+/* Council directory figures (D41)                                     */
+/* ------------------------------------------------------------------ */
+
+export const FACT_KINDS = ['chairman', 'population', 'allocation'] as const
+
+/**
+ * Facts about a council that editors enter by hand or import, each with its source and the date it was true. Nothing
+ * is overwritten: a new figure is a new row, and the latest one is shown, so the history stays. A mistake is withdrawn,
+ * not deleted. Allocations are per month (`period`).
+ */
+export const councilFacts = mysqlTable(
+  'council_facts',
+  {
+    id: id(),
+    state: varchar('state', { length: 40 }).notNull(),
+    council: varchar('council', { length: 80 }).notNull(),
+    kind: mysqlEnum('kind', FACT_KINDS).notNull(),
+    // A name, or a whole number as text (population; allocation in naira, kobo dropped).
+    value: varchar('value', { length: 200 }).notNull(),
+    // For allocations: the month allocated, YYYY-MM.
+    period: char('period', { length: 7 }),
+    // The date the figure was true or published, YYYY-MM-DD.
+    asOf: char('as_of', { length: 10 }).notNull(),
+    source: varchar('source', { length: 300 }).notNull(),
+    sourceUrl: varchar('source_url', { length: 500 }),
+    createdById: ref('created_by_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    createdByName: varchar('created_by_name', { length: 120 }).notNull(),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    withdrawnAt: ts('withdrawn_at'),
+    withdrawnReason: varchar('withdrawn_reason', { length: 300 }),
+  },
+  (t) => [index('council_facts_council_idx').on(t.state, t.council, t.kind, t.asOf), index('council_facts_kind_idx').on(t.kind, t.period)],
+)
+
+export type CouncilFact = typeof councilFacts.$inferSelect
+
 export type CouncilRating = typeof councilRatings.$inferSelect
 
 export type StaffUser = typeof staffUsers.$inferSelect

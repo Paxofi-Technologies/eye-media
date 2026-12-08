@@ -133,6 +133,15 @@
 .evidence { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .evidence > li { border-left: 3px solid var(--border); padding: 4px 0 4px 14px; }
 .evidence > li p { margin: 0 0 8px; overflow-wrap: anywhere; }
+/* Council figures (D41) */
+.council-figures { margin: 16px 0 0; }
+.council-figures dd > span:first-child { font-weight: 800; }
+.fact-source { display: block; font-size: 0.76rem; color: var(--fg-lo); font-weight: 400; margin-top: 2px; }
+.fact-source a { color: inherit; }
+.fact-dated { color: var(--warning-fg, var(--bright-red)); font-weight: 700; }
+.fact-more { margin-top: 6px; font-size: 0.84rem; }
+.fact-more summary { cursor: pointer; font-weight: 700; }
+.fact-more table { margin-top: 6px; }
 @media (max-width: 560px) {
   .feed-thumb { width: 84px; height: 64px; }
   .feed-filter select { min-width: 0; width: 100%; }

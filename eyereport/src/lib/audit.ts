@@ -26,6 +26,9 @@ export type AuditAction =
   | 'project.update_approved'
   | 'project.update_rejected'
   | 'project.contributors_viewed'
+  | 'directory.fact_added'
+  | 'directory.fact_withdrawn'
+  | 'directory.imported'
   | `report.${ModerationAction}`
 
 export const AUDIT_LABELS: Record<string, string> = {
@@ -63,6 +66,9 @@ export const AUDIT_LABELS: Record<string, string> = {
   'project.update_approved': 'Approved project evidence',
   'project.update_rejected': 'Did not show project evidence',
   'project.contributors_viewed': 'Viewed who sent a project',
+  'directory.fact_added': 'Added a council figure',
+  'directory.fact_withdrawn': 'Withdrew a council figure',
+  'directory.imported': 'Imported council figures',
 }
 
 type Tx = Pick<typeof db, 'insert'>
@@ -70,7 +76,7 @@ type Tx = Pick<typeof db, 'insert'>
 export async function recordAudit(
   actor: { id: string | null; name: string },
   action: AuditAction,
-  target: { type: 'report' | 'staff' | 'auth' | 'settings' | 'rating' | 'project'; id?: string | null; label?: string | null },
+  target: { type: 'report' | 'staff' | 'auth' | 'settings' | 'rating' | 'project' | 'council'; id?: string | null; label?: string | null },
   notes?: string | null,
   tx: Tx = db,
 ) {
