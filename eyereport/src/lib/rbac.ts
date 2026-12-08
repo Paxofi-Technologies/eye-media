@@ -12,12 +12,13 @@ export const PERMISSIONS = [
   'audit.view',
   'users.manage',
   'settings.manage', // site settings, e.g. switching council ratings on
+  'directory.edit', // council figures: chairman, population, allocations (D41)
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
 const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
   admin: PERMISSIONS,
-  editor: ['queue.view', 'queue.moderate', 'report.publish', 'report.forward', 'audit.view'],
+  editor: ['queue.view', 'queue.moderate', 'report.publish', 'report.forward', 'audit.view', 'directory.edit'],
   moderator: ['queue.view', 'queue.moderate'],
 }
 
@@ -29,7 +30,7 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
 
 export const ROLE_HELP: Record<StaffRole, string> = {
   admin: 'Everything, including staff accounts and site settings.',
-  editor: 'Reviews, publishes, records agency follow-up, sees the activity log.',
+  editor: 'Reviews, publishes, records agency follow-up, keeps council figures up to date, sees the activity log.',
   moderator: 'Reviews reports and approves them for an editor to publish.',
 }
 

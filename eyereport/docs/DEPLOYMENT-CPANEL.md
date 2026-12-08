@@ -114,6 +114,17 @@ Ratings and rankings arrive switched **off**: nobody sees them. An administrator
 Comments people add to a rating wait under **Staff → Rating comments** until a moderator approves them. Every
 change of setting is in the activity log.
 
+### Council figures (chairman, population, allocations)
+Editors and administrators keep these under **Staff → Council figures**. They show on council pages straight away
+(they are public facts, not behind a switch), each with its source and date.
+- **One figure:** choose the state, then the local government, then *Add a figure*.
+- **Many at once** (e.g. a month's FAAC allocations): *Download a template with every local government*, fill in
+  the rows you have (delete the rest), save as CSV, then *Import a CSV file*. If any line is wrong nothing is
+  imported, and the wrong lines are listed.
+- **A mistake:** add the right figure, then *Withdraw* the wrong one with a reason. It stays in the history.
+- Use official sources only: state electoral commission results (chairmen), National Population Commission figures
+  (population), the monthly FAAC reports (allocations). Do not copy other websites' tables.
+
 ### Government projects (also switched off until the legal review is signed off)
 Project tracking has its own switch under **Staff → Settings → Government projects**, with the same three
 choices (Off, Preview for staff, Public). Whatever it is set to, new projects and every new piece of evidence wait
