@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { constants } from 'node:fs'
 import { access, stat } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
+import { r2Config, r2Delete, r2Get, r2Put } from '../src/lib/r2'
 import { checkSetup } from '../src/lib/setup-check'
 import { databaseUrlProblem } from './migrate'
 
@@ -19,6 +20,26 @@ async function main() {
       lines.push({ name: 'STORAGE_DIR', level: 'ok', note: 'Folder exists and can be written.' })
     } catch {
       lines.push({ name: 'STORAGE_DIR', level: 'error', note: 'That folder does not exist or cannot be written. Create it in File Manager (step 6).' })
+    }
+  }
+  // With R2 set up, store, read back and delete a tiny test file, so a wrong key or bucket shows here, not on a report.
+  const r2 = r2Config()
+  if (r2) {
+    const key = `setup-check/${randomBytes(8).toString('hex')}.txt`
+    try {
+      await r2Put(r2, key, Buffer.from('EyeReport setup check'), 'text/plain')
+      const back = await r2Get(r2, key)
+      await r2Delete(r2, key)
+      if (back?.toString() !== 'EyeReport setup check') throw new Error('R2 did not give the test file back.')
+      lines.push({ name: 'R2 (live test)', level: 'ok', note: 'Stored, read back and deleted a test file. Photos go to R2.' })
+    } catch (e) {
+      const msg = (e instanceof Error ? e.message : String(e)).replace(/\.$/, '')
+      const hint = /AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch/.test(msg)
+        ? ' Check the Access Key ID and Secret, and that the token has Object Read & Write on this bucket.'
+        : /NoSuchBucket/.test(msg)
+          ? ' Check R2_BUCKET is spelled exactly as in Cloudflare.'
+          : ' Check R2_ACCOUNT_ID.'
+      lines.push({ name: 'R2 (live test)', level: 'error', note: `${msg}.${hint}` })
     }
   }
   const tag = { ok: 'OK   ', warn: 'CHECK', error: 'WRONG' } as const

@@ -6,7 +6,7 @@ import { jsonError, sameOrigin } from '@/lib/http'
 import { stripJpegMetadata } from '@/lib/jpeg'
 import { RateLimiter } from '@/lib/rate-limit'
 import { MAX_PHOTO_BYTES } from '@/lib/report-validation'
-import { putFile, storageDir } from '@/lib/storage'
+import { photoStorageReady, putFile } from '@/lib/storage'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return jsonError('Forbidden', 403)
   const me = await getCurrentCitizen()
   if (!me) return jsonError('Please sign in again.', 401)
-  if (!storageDir()) return jsonError('Photo upload is not available yet.', 503)
+  if (!photoStorageReady()) return jsonError('Photo upload is not available yet.', 503)
   if (!perCitizen.hit(me.id)) return jsonError('Too many photos in a short time. Please wait a while.', 429)
   if (request.headers.get('content-type') !== 'image/jpeg') return jsonError('Only photos can be uploaded here.', 415)
   const declared = Number(request.headers.get('content-length') ?? 0)
@@ -39,7 +39,12 @@ export async function POST(request: Request) {
   const id = randomUUID()
   const at = new Date()
   const key = `photos/${at.getUTCFullYear()}/${String(at.getUTCMonth() + 1).padStart(2, '0')}/${id}.jpg`
-  await putFile(key, clean)
+  try {
+    await putFile(key, clean)
+  } catch (e) {
+    console.error('[photo] could not store a photo:', e instanceof Error ? e.message : e)
+    return jsonError('The photo could not be saved just now. Please try again.', 503)
+  }
   await db.insert(schema.reportMedia).values({ id, citizenId: me.id, kind: 'photo', storageKey: key, mimeType: 'image/jpeg', byteSize: clean.length })
   return Response.json({ id }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
 }

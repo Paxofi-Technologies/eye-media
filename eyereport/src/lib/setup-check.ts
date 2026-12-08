@@ -61,7 +61,23 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
     line('MAIL_FROM', from ? 'error' : 'ok', from ?? 'Looks right.')
   }
 
-  if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set: photo upload is switched off.')
+  // Photos (D44): Cloudflare R2 when all four R2_ settings are present, otherwise the STORAGE_DIR folder.
+  const r2Names = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET']
+  const r2Set = r2Names.filter((n) => env[n]?.trim())
+  if (r2Set.length === 0) {
+    if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set (and no R2): photo upload is switched off.')
+    line('R2_BUCKET', 'warn', 'R2 not set up yet: photos are kept in the STORAGE_DIR folder on this server.')
+  } else {
+    for (const name of r2Names) {
+      if (!env[name]?.trim()) missing(name, ' Photos keep going to STORAGE_DIR until all four R2 settings are present.')
+      else if (name === 'R2_ACCOUNT_ID' && !/^[0-9a-f]{32}$/i.test(env[name]!.trim())) line(name, 'error', 'Should be the 32-character Account ID shown in Cloudflare → R2 → Overview.')
+      else if (name === 'R2_BUCKET' && !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(env[name]!.trim())) line(name, 'error', 'Only the bucket name, e.g. eyereport-media (lower-case letters, numbers and dashes).')
+      else line(name, 'ok', 'Set.')
+    }
+    if (r2Set.length === 4 && env.STORAGE_DIR?.trim())
+      line('STORAGE_DIR', 'ok', 'Kept while moving: photos not in R2 yet are read from it. Run eyereport:move-photos-to-r2.')
+  }
+  if (env.R2_ENDPOINT?.trim()) line('R2_ENDPOINT', 'error', 'For tests only. Delete it on cPanel.')
 
   // Video (D42): optional. Both the API token and the signing key are needed; the webhook is optional.
   const muxApi = !!(env.MUX_TOKEN_ID?.trim() && env.MUX_TOKEN_SECRET?.trim())

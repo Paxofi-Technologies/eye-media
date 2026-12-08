@@ -84,7 +84,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
 6. **Photo folder:** File Manager → your home folder → **+ Folder** → `eyereport-storage`. It must be **outside** `public_html`
    and outside the `eyereport` app folder: then photos have no public address, and uploading a new release never deletes them.
    Put its full path (shown at the top of File Manager, e.g. `/home/CPANELUSER/eyereport-storage`) in `STORAGE_DIR`.
-   Include this folder in your cPanel backups. (Photos move to Cloudflare R2 once that account exists, D28.)
+   Include this folder in your cPanel backups. Once Cloudflare R2 is set up (step 9), new photos go there instead (D44).
 
    Leave `SITE_INDEXING` unset until the lawyer has approved the terms (D18).
 
@@ -109,6 +109,25 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    5. Optional: `MUX_VIDEO_QUALITY` = `basic` (default, cheapest), `plus` or `premium`.
    6. **Save**, **Restart**, then *Run JS script* → **eyereport:check-setup**: the `MUX_` lines should say *Set*.
       Never add `MUX_API_BASE`: it is for tests only.
+
+9. **Photos in Cloudflare R2 (D44).** Photos then live in a private R2 bucket instead of on this server. They still
+   only reach people through EyeReport, after the same permission check, so nothing changes for citizens or staff.
+   The Cloudflare screens' wording may differ slightly from this.
+   1. Cloudflare dashboard → **R2 Object Storage** → **Create bucket**. Name: `eyereport-media`, location *Automatic*.
+      Leave **public access off** (no public r2.dev address, no custom domain): photos must not have a public link.
+   2. On the R2 overview page, copy the **Account ID** into `R2_ACCOUNT_ID`, and put `eyereport-media` in `R2_BUCKET`.
+   3. R2 → **Manage API tokens** → **Create API token**: permission **Object Read & Write**, applied to **only the
+      `eyereport-media` bucket**, no expiry. Copy the **Access Key ID** into `R2_ACCESS_KEY_ID` and the **Secret Access
+      Key** into `R2_SECRET_ACCESS_KEY`. Cloudflare shows the secret only once. (Do not use the token value shown
+      above them; EyeReport needs the Access Key ID and Secret pair.)
+   4. **Keep `STORAGE_DIR` as it is.** **Save**, **Restart**, then *Run JS script* → **eyereport:check-setup**.
+      The line *R2 (live test)* should say *Stored, read back and deleted a test file*. From now on new photos go
+      to R2, and older photos are still shown from the folder.
+   5. *Run JS script* → **eyereport:move-photos-to-r2**. It copies every older photo to R2 and says how many. It
+      is safe to run again (photos already in R2 are skipped), and it deletes nothing.
+   6. Check a few older reports with photos on the site. Keep the folder and `STORAGE_DIR` for a couple of weeks as
+      a backup. After that you may delete `STORAGE_DIR` (and later the folder); photos then come only from R2.
+   Never add `R2_ENDPOINT`: it is for tests only.
 
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
@@ -156,7 +175,9 @@ across) or take a project down with a reason.
 | 503 on every page | Wrong Node.js version, or database settings wrong | `stderr.log` in the app folder says which. Node.js must be **22**. For the database, `stderr.log` shows `database setup failed` with the reason. |
 | *eyereport:migrate* says `Invalid URL` or “DATABASE_URL is not a valid address” | A special character in the database password | See the note on special characters in step 5. |
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
-| “Photo upload is not available yet” on the report form | `STORAGE_DIR` is not set | Create the folder (step 6), set `STORAGE_DIR`, restart. |
+| “Photo upload is not available yet” on the report form | Neither R2 nor `STORAGE_DIR` is set up | Set up R2 (step 9), or create the folder (step 6) and set `STORAGE_DIR`; restart. |
+| “The photo could not be saved just now” | R2 refused or did not answer | Run eyereport:check-setup: the *R2 (live test)* line says what is wrong (key, bucket or account ID). |
+| An older photo is missing after moving to R2 | `STORAGE_DIR` was removed before eyereport:move-photos-to-r2 copied it | Put `STORAGE_DIR` back, restart, run eyereport:move-photos-to-r2 again. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
 | cPanel says it **skipped an environment variable** | A value has quotes or symbols cPanel cannot pass on | Run **eyereport:check-setup**: the skipped one shows as Missing. Re-enter it with letters and numbers only. |
 | *eyereport:create-admin* says “Set ADMIN_EMAIL” | The variable is missing or not saved | Add `ADMIN_EMAIL` and `ADMIN_NAME`, **Save**, run it again. |
