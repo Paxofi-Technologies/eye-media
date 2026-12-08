@@ -60,3 +60,64 @@ table.data .sub { color: var(--fg-lo); font-size: 0.76rem; margin-top: 2px; }
 .comment-card blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
 .comment-card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .comment-card .actions form { margin: 0; }
+
+/* ---------- staff sidebar (collapsible on computers, a drawer on phones) ---------- */
+.staff-shell { --side-w: 236px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
+.staff-shell.collapsed { --side-w: 68px; }
+.staff-sidebar {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px;
+  background: var(--surface); border-right: 1px solid var(--border); padding: 14px 10px; overflow-y: auto; overflow-x: hidden;
+}
+.side-brand { padding: 2px 6px 14px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.side-nav, .side-foot { display: flex; flex-direction: column; gap: 2px; }
+.side-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+.side-foot form { margin: 0; }
+.side-link {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border-radius: 6px;
+  color: var(--fg-mid); font: inherit; font-weight: 600; font-size: 0.9rem; text-decoration: none; text-align: left;
+  background: none; border: 0; cursor: pointer; white-space: nowrap; position: relative;
+}
+.side-link:hover { color: var(--fg); background: var(--surface-raised); }
+.side-link[aria-current='page'] { color: var(--fg); background: var(--surface-raised); }
+.side-link[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--bright-red); }
+.side-link:focus-visible { outline: 2px solid var(--bright-red); outline-offset: -2px; }
+.side-icon { width: 20px; height: 20px; flex: none; }
+.side-label { overflow: hidden; text-overflow: ellipsis; }
+.side-foot .side-link { font-size: 0.82rem; }
+.side-collapse .side-icon { transition: transform 0.15s; }
+.side-close, .staff-topbar, .staff-backdrop { display: none; }
+
+/* Collapsed: icons only; names stay for screen readers and show as tooltips. */
+.staff-sidebar.collapsed { padding-left: 8px; padding-right: 8px; }
+.staff-sidebar.collapsed .side-link { justify-content: center; padding: 10px 0; }
+.staff-sidebar.collapsed .side-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.staff-sidebar.collapsed .side-collapse .side-icon { transform: rotate(180deg); }
+.staff-sidebar.collapsed .side-brand { padding: 2px 0 14px; display: flex; justify-content: center; }
+.staff-sidebar.collapsed .brand-text { display: none; }
+
+.staff-shell .admin-main .wrap { max-width: var(--max-w); }
+
+/* Phones and small tablets: a top bar with a Menu button that slides the full menu in. */
+@media (max-width: 899px) {
+  .staff-shell, .staff-shell.collapsed { display: block; }
+  .staff-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 40;
+    padding: 10px 16px; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .staff-topbar .btn { display: inline-flex; align-items: center; gap: 6px; }
+  .staff-topbar .side-icon { width: 18px; height: 18px; }
+  .staff-sidebar, .staff-sidebar.collapsed {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 60; width: min(300px, 85vw); height: auto;
+    transform: translateX(-100%); transition: transform 0.2s ease; visibility: hidden; padding: 14px 10px;
+  }
+  .staff-sidebar.open { transform: none; visibility: visible; box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
+  .staff-sidebar.collapsed .side-link { justify-content: flex-start; padding: 9px 12px; }
+  .staff-sidebar.collapsed .side-label { position: static; width: auto; height: auto; clip: auto; }
+  .staff-sidebar.collapsed .brand-text { display: flex; }
+  .staff-sidebar.collapsed .side-brand { display: block; padding: 2px 6px 14px; }
+  .side-collapse { display: none; }
+  .side-close { display: flex; }
+  .staff-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) { .staff-sidebar { transition: none; } }
+.side-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--fg-lo); }
