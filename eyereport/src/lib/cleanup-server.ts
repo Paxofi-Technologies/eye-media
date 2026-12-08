@@ -14,7 +14,8 @@ export async function removeAbandonedUploads(now = new Date()) {
     .limit(500)
   const removed: string[] = []
   for (const m of old) {
-    if (m.key) await removeFile(m.key).catch(() => undefined)
+    // A photo whose file could not be removed (e.g. R2 did not answer) keeps its row, to try again next time.
+    if (m.key && !(await removeFile(m.key).then(() => true, () => false))) continue
     // Videos are on Mux: delete them there first, or keep the row to try again next time (D42).
     if ((m.muxAssetId || m.muxUploadId) && !(await removeFromMux(m))) continue
     removed.push(m.id)

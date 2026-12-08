@@ -6,7 +6,7 @@ import { findCouncil, stateBySlug } from '@/lib/councils'
 import { PROJECT_REF } from '@/lib/projects'
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MAX_PHOTOS, NG_STATES, toLagosLocal } from '@/lib/report-validation'
 import { projectsVisible } from '@/lib/settings'
-import { storageDir } from '@/lib/storage'
+import { photoStorageReady } from '@/lib/storage'
 import { videosEnabled } from '@/lib/mux'
 import { NewProjectForm } from '../ProjectForms'
 
@@ -39,7 +39,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
         A road, borehole, clinic, school, market or drain paid for with public money. Say what was promised and what you can see. Our team checks
         every project and every update before it appears. Stay safe: do not enter building sites or argue with workers to take a photo.
       </p>
-      <NewProjectForm states={[...NG_STATES]} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={!!storageDir()} video={{ enabled: videosEnabled(), maxBytes: MAX_VIDEO_BYTES, maxMinutes: MAX_VIDEO_SECONDS / 60 }} preset={preset} />
+      <NewProjectForm states={[...NG_STATES]} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={photoStorageReady()} video={{ enabled: videosEnabled(), maxBytes: MAX_VIDEO_BYTES, maxMinutes: MAX_VIDEO_SECONDS / 60 }} preset={preset} />
     </div>
   )
 }

@@ -3,12 +3,13 @@
  * reads the codes from there.
  *   npm run build && npm run db:migrate && npm run test:e2e
  */
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
 import { startMockMux } from './mock-mux.mjs'
+import { startMockR2 } from './mock-r2.mjs'
 
 const PORT = Number(process.env.E2E_APP_PORT ?? 3100)
 const BASE = `http://localhost:${PORT}`
@@ -30,11 +31,15 @@ const muxEnv = {
 const mux = await startMockMux({ port: MUX_PORT, appUrl: BASE, tokenId: muxEnv.MUX_TOKEN_ID, tokenSecret: muxEnv.MUX_TOKEN_SECRET, webhookSecret: muxEnv.MUX_WEBHOOK_SECRET })
 const muxState = async () => (await fetch(`${mux.url}/__mock/state`)).json()
 
+// Photos go to a stand-in for a private Cloudflare R2 bucket (D44).
+const r2 = await startMockR2({ accessKeyId: 'r2-test-id', bucket: 'eyereport-media' })
+const r2Env = { R2_ENDPOINT: r2.url, R2_ACCESS_KEY_ID: 'r2-test-id', R2_SECRET_ACCESS_KEY: 'r2-test-secret', R2_BUCKET: 'eyereport-media' }
+
 // Started in its own process group so the whole server stops at the end (npx alone would leave it running).
 const app = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],
-  env: { ...process.env, ...muxEnv, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
+  env: { ...process.env, ...muxEnv, ...r2Env, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
 })
 
 let failed = 0
@@ -205,6 +210,11 @@ try {
   await page.setInputFiles('[data-testid=photo-input]', { name: 'street.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await page.waitForSelector('.photo-state:text("Added")')
   check('a photo is shrunk and uploaded', (await page.$$('input[name=photos]')).length === 1)
+  const r2Keys = [...r2.objects.keys()]
+  check('photos are stored in the private R2 bucket, not on the server', r2Keys.length === 1 && /^photos\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.jpg$/.test(r2Keys[0]) && !existsSync(path.resolve('.storage', r2Keys[0])))
+  // Run without blocking: the R2 stand-in lives in this process. Exits 1 here (test-only settings are flagged), so read stdout either way.
+  const checkSetup = await new Promise((resolve) => execFile('npx', ['tsx', 'scripts/check-setup.ts'], { env: { ...process.env, ...r2Env } }, (_e, stdout) => resolve(stdout)))
+  check('the setup check tests R2 live', /OK +R2 \(live test\) +Stored, read back and deleted/.test(checkSetup) && r2.objects.size === 1)
   // A video goes straight to Mux in 5 MB pieces; a file that is too large never starts.
   const tooBig = await page.evaluate(async () => (await fetch('/api/uploads/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ size: 300 * 1024 * 1024 }) })).status)
   check('a video over 200 MB is refused', tooBig === 413)
@@ -279,6 +289,7 @@ try {
     return { status: up.status, gps: text.includes('GPS'), fake: fake.status }
   })
   check('photo location data is removed on the server', exifCheck.status === 201 && !exifCheck.gps)
+  check('a removed photo is deleted from R2', r2.objects.size === 1)
   check('files that are not photos are refused', exifCheck.fake === 415)
 
   // Someone else cannot see the report or its photo.
@@ -718,6 +729,7 @@ try {
     process.kill(-app.pid, 'SIGTERM')
   } catch {}
   mux.close()
+  void r2.close()
   rmSync(OUTBOX, { recursive: true, force: true })
 }
 

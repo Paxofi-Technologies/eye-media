@@ -6,7 +6,7 @@ import { publicProject } from '@/lib/project-data'
 import { PROGRESS_LABELS, PROJECT_REF } from '@/lib/projects'
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MAX_PHOTOS, toLagosLocal } from '@/lib/report-validation'
 import { projectsVisible } from '@/lib/settings'
-import { storageDir } from '@/lib/storage'
+import { photoStorageReady } from '@/lib/storage'
 import { videosEnabled } from '@/lib/mux'
 import { UpdateForm } from '../../ProjectForms'
 
@@ -30,7 +30,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ referen
         What does {project.title} look like now? {project.progress && <>The last checked evidence says: {PROGRESS_LABELS[project.progress]}.</>} Our team checks
         each update before it appears.
       </p>
-      <UpdateForm reference={reference} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={!!storageDir()} video={{ enabled: videosEnabled(), maxBytes: MAX_VIDEO_BYTES, maxMinutes: MAX_VIDEO_SECONDS / 60 }} />
+      <UpdateForm reference={reference} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={photoStorageReady()} video={{ enabled: videosEnabled(), maxBytes: MAX_VIDEO_BYTES, maxMinutes: MAX_VIDEO_SECONDS / 60 }} />
     </div>
   )
 }

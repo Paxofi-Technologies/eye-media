@@ -15,7 +15,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const where = and(eq(schema.reportMedia.id, id), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId))
   const [row] = await db.select().from(schema.reportMedia).where(where).limit(1)
   if (!row) return jsonError('Not found', 404)
+  // If the file cannot be removed just now (e.g. R2 did not answer), the row stays unattached and the daily
+  // clean-up removes both later. The citizen's form no longer uses it either way.
+  if (row.storageKey && !(await removeFile(row.storageKey).then(() => true, () => false))) return new Response(null, { status: 204 })
   await db.delete(schema.reportMedia).where(where)
-  if (row.storageKey) await removeFile(row.storageKey)
   return new Response(null, { status: 204 })
 }

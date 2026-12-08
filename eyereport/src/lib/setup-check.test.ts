@@ -6,6 +6,10 @@ const good = {
   DATABASE_URL: 'mysql://u:p@localhost:3306/db',
   SITE_URL: 'https://reports.eyemedia.ng',
   IP_HASH_SECRET: 'a'.repeat(64),
+  R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+  R2_ACCESS_KEY_ID: 'r2id',
+  R2_SECRET_ACCESS_KEY: 'r2secret',
+  R2_BUCKET: 'eyereport-media',
   MUX_TOKEN_ID: 'tok',
   MUX_TOKEN_SECRET: 'sec',
   MUX_SIGNING_KEY_ID: 'kid',
@@ -69,5 +73,15 @@ describe('checkSetup', () => {
     expect(level({ ...good, MUX_VIDEO_QUALITY: 'best' }, 'MUX_VIDEO_QUALITY')?.level).toBe('error')
     expect(level({ ...good, MUX_API_BASE: 'http://localhost:1' }, 'MUX_API_BASE')?.level).toBe('error')
     expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('LS0tLS1CRUdJTg==')
+  })
+  it('checks the R2 photo settings', () => {
+    const none = { ...good, R2_ACCOUNT_ID: undefined, R2_ACCESS_KEY_ID: undefined, R2_SECRET_ACCESS_KEY: undefined, R2_BUCKET: undefined }
+    expect(level(none, 'R2_BUCKET')?.level).toBe('warn')
+    expect(level({ ...none, STORAGE_DIR: undefined }, 'STORAGE_DIR')?.level).toBe('warn')
+    expect(level({ ...good, R2_SECRET_ACCESS_KEY: undefined }, 'R2_SECRET_ACCESS_KEY')?.level).toBe('error')
+    expect(level({ ...good, R2_ACCOUNT_ID: 'me@example.com' }, 'R2_ACCOUNT_ID')?.level).toBe('error')
+    expect(level({ ...good, R2_BUCKET: 'https://x.r2.dev/eyereport' }, 'R2_BUCKET')?.level).toBe('error')
+    expect(level({ ...good, R2_ENDPOINT: 'http://localhost:1' }, 'R2_ENDPOINT')?.level).toBe('error')
+    expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('r2secret')
   })
 })

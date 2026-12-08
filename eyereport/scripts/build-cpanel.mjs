@@ -27,7 +27,7 @@ rmSync(path.join(server, '.env'), { force: true })
 // CLI scripts bundled to plain CommonJS so they run with the server's Node without tsx.
 // Native / heavy packages resolve from the standalone node_modules at runtime.
 mkdirSync(path.join(server, 'scripts'), { recursive: true })
-for (const name of ['migrate', 'mail-test', 'create-admin', 'check-setup']) {
+for (const name of ['migrate', 'mail-test', 'create-admin', 'check-setup', 'move-photos-to-r2']) {
   await build({
     entryPoints: [path.join(root, 'scripts', `${name}.ts`)],
     outfile: path.join(server, 'scripts', `${name}.cjs`),
@@ -60,6 +60,7 @@ writeFileSync(
         'eyereport:mail-test': 'node server/scripts/mail-test.cjs',
         'eyereport:create-admin': 'node server/scripts/create-admin.cjs',
         'eyereport:check-setup': 'node server/scripts/check-setup.cjs',
+        'eyereport:move-photos-to-r2': 'node server/scripts/move-photos-to-r2.cjs',
       },
     },
     null,
