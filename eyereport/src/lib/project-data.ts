@@ -17,14 +17,14 @@ export async function photosAreFree(citizenId: string, photos: string[]): Promis
   const owned = await db
     .select({ id: m.id })
     .from(m)
-    .where(and(inArray(m.id, photos), eq(m.citizenId, citizenId), isNull(m.reportId), isNull(m.projectUpdateId)))
+    .where(and(inArray(m.id, photos), eq(m.kind, 'photo'), eq(m.citizenId, citizenId), isNull(m.reportId), isNull(m.projectUpdateId)))
   return owned.length === photos.length
 }
 
-async function insertUpdate(tx: Tx, citizenId: string, projectId: string, e: UpdateInput) {
+async function insertUpdate(tx: Tx, citizenId: string, projectId: string, e: UpdateInput, videoId?: string | null) {
   const updateId = randomUUID()
   await tx.insert(u).values({ id: updateId, projectId, citizenId, progress: e.progress, note: e.note, observedAt: e.observedAt })
-  for (const [i, photoId] of e.photos.entries()) {
+  for (const [i, photoId] of [...e.photos, ...(videoId ? [videoId] : [])].entries()) {
     await tx
       .update(m)
       .set({ projectUpdateId: updateId, sortOrder: i })
@@ -34,7 +34,7 @@ async function insertUpdate(tx: Tx, citizenId: string, projectId: string, e: Upd
 }
 
 /** Logs a project with its first evidence. Both wait for staff. Returns the reference, or null if none was free. */
-export async function createProject(citizenId: string, v: ProjectInput): Promise<string | null> {
+export async function createProject(citizenId: string, v: ProjectInput, videoId?: string | null): Promise<string | null> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const reference = newProjectReference()
     const id = randomUUID()
@@ -58,7 +58,7 @@ export async function createProject(citizenId: string, v: ProjectInput): Promise
           startedOn: v.startedOn,
           source: v.source,
         })
-        await insertUpdate(tx, citizenId, id, v)
+        await insertUpdate(tx, citizenId, id, v, videoId)
       })
       return reference
     } catch (e) {
@@ -68,8 +68,8 @@ export async function createProject(citizenId: string, v: ProjectInput): Promise
   return null
 }
 
-export async function addUpdate(citizenId: string, projectId: string, e: UpdateInput) {
-  await db.transaction((tx) => insertUpdate(tx, citizenId, projectId, e))
+export async function addUpdate(citizenId: string, projectId: string, e: UpdateInput, videoId?: string | null) {
+  await db.transaction((tx) => insertUpdate(tx, citizenId, projectId, e, videoId))
 }
 
 /** Sets a project's status from its latest approved evidence (D40). */

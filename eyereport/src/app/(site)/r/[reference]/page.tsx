@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { VideoPlayer } from '@/components/VideoPlayer'
+import { videosFor } from '@/lib/videos'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { placeOf } from '@/components/FeedList'
@@ -24,6 +26,8 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
   const report = await load((await params).reference)
   if (!report) notFound()
   const council = findCouncil(report.state, report.council)
+  // The public only sees videos that are ready (D42).
+  const videos = ((await videosFor({ reportIds: [report.id] })).get(report.id) ?? []).filter((v) => v.state === 'ready')
   return (
     <article className="wrap narrow section-pad" data-testid="public-report">
       <p style={{ margin: '0 0 16px' }}>
@@ -54,6 +58,9 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
           ))}
         </div>
       )}
+      {videos.map((v) => (
+        <VideoPlayer key={v.id} video={v} title={report.title} />
+      ))}
 
       <dl className="details" style={{ marginTop: 20 }}>
         <div>

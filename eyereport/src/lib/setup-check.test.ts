@@ -6,6 +6,11 @@ const good = {
   DATABASE_URL: 'mysql://u:p@localhost:3306/db',
   SITE_URL: 'https://reports.eyemedia.ng',
   IP_HASH_SECRET: 'a'.repeat(64),
+  MUX_TOKEN_ID: 'tok',
+  MUX_TOKEN_SECRET: 'sec',
+  MUX_SIGNING_KEY_ID: 'kid',
+  MUX_SIGNING_KEY_PRIVATE: 'LS0tLS1CRUdJTg==',
+  MUX_WEBHOOK_SECRET: 'whs',
   SMTP_HOST: 'localhost',
   SMTP_TLS_SERVERNAME: 'das132.example.cloud',
   SMTP_PORT: '465',
@@ -54,5 +59,15 @@ describe('checkSetup', () => {
     expect(level({ ...good, MAIL_FROM: 'EyeReport', SMTP_USER: '' }, 'MAIL_FROM')?.level).toBe('error')
     expect(level({ ...good, SMTP_TLS_SERVERNAME: '' }, 'SMTP_TLS_SERVERNAME')?.level).toBe('error')
     expect(level({ ...good, SITE_URL: 'https://reports.eyemedia.ng/admin' }, 'SITE_URL')?.level).toBe('error')
+  })
+  it('checks the optional Mux video settings', () => {
+    const none = { ...good, MUX_TOKEN_ID: undefined, MUX_TOKEN_SECRET: undefined, MUX_SIGNING_KEY_ID: undefined, MUX_SIGNING_KEY_PRIVATE: undefined }
+    expect(level(none, 'MUX_TOKEN_ID')?.level).toBe('warn')
+    expect(level({ ...good, MUX_SIGNING_KEY_PRIVATE: undefined }, 'MUX_SIGNING_KEY_PRIVATE')?.level).toBe('error')
+    expect(level({ ...good, MUX_SIGNING_KEY_PRIVATE: 'not a key!' }, 'MUX_SIGNING_KEY_PRIVATE')?.level).toBe('error')
+    expect(level({ ...good, MUX_WEBHOOK_SECRET: undefined }, 'MUX_WEBHOOK_SECRET')?.level).toBe('warn')
+    expect(level({ ...good, MUX_VIDEO_QUALITY: 'best' }, 'MUX_VIDEO_QUALITY')?.level).toBe('error')
+    expect(level({ ...good, MUX_API_BASE: 'http://localhost:1' }, 'MUX_API_BASE')?.level).toBe('error')
+    expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('LS0tLS1CRUdJTg==')
   })
 })

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { VideoPlayer } from '@/components/VideoPlayer'
+import { videosFor } from '@/lib/videos'
 import { isPreciseLocation } from '@/lib/location'
 import { placeOf } from '@/components/FeedList'
 import { PUBLIC_STATUSES } from '@/lib/moderation'
@@ -19,6 +21,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   if (!/^ER-[0-9A-Z]{6}$/.test(reference)) notFound()
   const report = await myReport(me.id, reference)
   if (!report) notFound()
+  const videos = (await videosFor({ reportIds: [report.id] })).get(report.id) ?? []
   const { sent, reply } = await searchParams
   const messages = await citizenMessages(report.id)
   const REPLY: Record<string, [string, string]> = {
@@ -139,6 +142,9 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           ))}
         </div>
       )}
+      {videos.map((v) => (
+        <VideoPlayer key={v.id} video={v} title={report.title} />
+      ))}
     </div>
   )
 }

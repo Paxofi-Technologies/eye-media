@@ -10,6 +10,9 @@ export const NG_STATES = [
 
 export const MAX_PHOTOS = 5
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
+/** One short video per report or project update (D42), sent straight to Mux. */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
+export const MAX_VIDEO_SECONDS = 5 * 60
 /** Photos are shrunk on the phone to this longest side before upload, to save data. */
 export const PHOTO_MAX_SIDE = 2048
 

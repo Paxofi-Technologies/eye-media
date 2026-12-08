@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { VideoPlayer } from '@/components/VideoPlayer'
+import { videosFor } from '@/lib/videos'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { ProgressBadge } from '@/components/ProjectList'
@@ -30,6 +32,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!found) notFound()
   if ('mergedInto' in found) permanentRedirect(`/projects/${found.mergedInto}`)
   const { project: x, updates } = found
+  const videos = await videosFor({ updateIds: updates.map((e) => e.id) })
   const c = findCouncil(x.state, x.council)
   const { msg } = await searchParams
   const lat = x.latitude != null && (x.locationAccuracyM ?? Infinity) <= 1000 ? Number(x.latitude).toFixed(3) : null
@@ -127,6 +130,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 ))}
               </div>
             )}
+            {(videos.get(e.id) ?? [])
+              .filter((v) => v.state === 'ready')
+              .map((v) => (
+                <VideoPlayer key={v.id} video={v} title={x.title} />
+              ))}
           </li>
         ))}
       </ol>

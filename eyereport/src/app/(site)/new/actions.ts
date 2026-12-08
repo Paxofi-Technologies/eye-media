@@ -8,6 +8,7 @@ import { getCurrentCitizen } from '@/lib/citizen-auth'
 import { RateLimiter } from '@/lib/rate-limit'
 import { clientIp, hashIp } from '@/lib/request'
 import { newReference, reportSchema } from '@/lib/report-validation'
+import { videoIsFree } from '@/lib/videos'
 
 const perHour = new RateLimiter(10, 60 * 60_000)
 const perDay = new RateLimiter(30, 24 * 60 * 60_000)
@@ -55,9 +56,12 @@ export async function createReport(_prev: ReportFormState, form: FormData): Prom
     const owned = await db
       .select({ id: schema.reportMedia.id })
       .from(schema.reportMedia)
-      .where(and(inArray(schema.reportMedia.id, r.photos), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId)))
+      .where(and(inArray(schema.reportMedia.id, r.photos), eq(schema.reportMedia.kind, 'photo'), eq(schema.reportMedia.citizenId, me.id), isNull(schema.reportMedia.reportId), isNull(schema.reportMedia.projectUpdateId)))
     if (owned.length !== r.photos.length) return { error: 'A photo could not be found. Remove it and add it again.', fields: {}, values }
   }
+  // One video, already received by Mux (D42).
+  const videoId = typeof form.get('video') === 'string' ? String(form.get('video')).slice(0, 40) : ''
+  if (videoId && !(await videoIsFree(me.id, videoId))) return { error: 'The video could not be found. Remove it and add it again.', fields: {}, values }
 
   if (!perHour.hit(me.id) || !perDay.hit(me.id)) {
     return { error: 'You have sent many reports in a short time. Please wait a while before sending another.', fields: {}, values }
@@ -89,7 +93,7 @@ export async function createReport(_prev: ReportFormState, form: FormData): Prom
           showName: r.showName,
           ipHash,
         })
-        for (const [i, photoId] of r.photos.entries()) {
+        for (const [i, photoId] of [...r.photos, ...(videoId ? [videoId] : [])].entries()) {
           await tx
             .update(schema.reportMedia)
             .set({ reportId: id, sortOrder: i })

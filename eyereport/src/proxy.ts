@@ -9,6 +9,8 @@ const STAFF_COOKIES = ['eye_staff', '__Host-eye_staff']
 const HTTPS = isHttps()
 // Search engines may index the site only when explicitly enabled (production). Staging stays hidden.
 const INDEXING = process.env.SITE_INDEXING?.trim() === 'true'
+// Tests point Mux at a local stand-in; uploads then go there.
+const MUX_TEST_ORIGIN = process.env.MUX_API_BASE?.trim() ? ` ${new URL(process.env.MUX_API_BASE.trim()).origin}` : ''
 
 function contentSecurityPolicy(nonce: string) {
   const dev = process.env.NODE_ENV === 'development'
@@ -18,11 +20,13 @@ function contentSecurityPolicy(nonce: string) {
     // Inline style attributes cannot carry a nonce; style injection is low-risk compared to script.
     `style-src 'self' 'unsafe-inline'`,
     // The public map's tiles, fonts and icons come from OpenFreeMap (D29).
-    `img-src 'self' data: blob: https://tiles.openfreemap.org`,
+    // Video thumbnails (Mux), D42.
+    `img-src 'self' data: blob: https://tiles.openfreemap.org https://image.mux.com`,
     `font-src 'self'`,
-    `connect-src 'self' https://tiles.openfreemap.org${dev ? ' ws:' : ''}`,
+    // Mux: video segments (stream.mux.com) and the direct-upload target (Google Cloud Storage), D42.
+    `connect-src 'self' https://tiles.openfreemap.org https://*.mux.com https://storage.googleapis.com${MUX_TEST_ORIGIN}${dev ? ' ws:' : ''}`,
     `frame-src 'none'`,
-    `media-src 'self' blob:`,
+    `media-src 'self' blob: https://*.mux.com`,
     `worker-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,

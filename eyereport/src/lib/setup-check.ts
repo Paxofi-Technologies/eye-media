@@ -62,6 +62,25 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   }
 
   if (!env.STORAGE_DIR?.trim()) line('STORAGE_DIR', 'warn', 'Not set: photo upload is switched off.')
+
+  // Video (D42): optional. Both the API token and the signing key are needed; the webhook is optional.
+  const muxApi = !!(env.MUX_TOKEN_ID?.trim() && env.MUX_TOKEN_SECRET?.trim())
+  const muxSigning = !!(env.MUX_SIGNING_KEY_ID?.trim() && env.MUX_SIGNING_KEY_PRIVATE?.trim())
+  if (!muxApi && !muxSigning) line('MUX_TOKEN_ID', 'warn', 'Not set: video upload is switched off (photos still work).')
+  else {
+    const key = env.MUX_SIGNING_KEY_PRIVATE?.trim()
+    const badKey = !!key && !key.startsWith('-----BEGIN') && !/^[A-Za-z0-9+/=]+$/.test(key)
+    for (const name of ['MUX_TOKEN_ID', 'MUX_TOKEN_SECRET', 'MUX_SIGNING_KEY_ID', 'MUX_SIGNING_KEY_PRIVATE']) {
+      if (!env[name]?.trim()) missing(name, ' Video upload stays off until all four Mux settings are present.')
+      else if (name === 'MUX_SIGNING_KEY_PRIVATE' && badKey) line(name, 'error', "Paste the signing key's Base64 private key exactly as Mux shows it (one long line).")
+      else line(name, 'ok', 'Set.')
+    }
+    if (!env.MUX_WEBHOOK_SECRET?.trim()) line('MUX_WEBHOOK_SECRET', 'warn', 'Not set: fine. Pages check Mux themselves while a video is being prepared.')
+    else line('MUX_WEBHOOK_SECRET', 'ok', 'Set. Webhook address: https://reports.eyemedia.ng/api/webhooks/mux')
+    const q = env.MUX_VIDEO_QUALITY?.trim()
+    if (q && !['basic', 'plus', 'premium'].includes(q)) line('MUX_VIDEO_QUALITY', 'error', 'Use basic (the default), plus or premium.')
+  }
+  if (env.MUX_API_BASE?.trim()) line('MUX_API_BASE', 'error', 'For tests only. Delete it on cPanel.')
   if (env.TRUSTED_IP_HEADER?.trim() && env.TRUSTED_IP_HEADER.trim().toLowerCase() !== 'cf-connecting-ip')
     line('TRUSTED_IP_HEADER', 'warn', 'Usually cf-connecting-ip, and only when the Cloudflare record is proxied (orange cloud).')
   return out

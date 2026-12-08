@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { VideoPlayer } from '@/components/VideoPlayer'
+import { videosFor } from '@/lib/videos'
 import { formatDistance, isPreciseLocation, mapZoomFor } from '@/lib/location'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -56,6 +58,7 @@ export default async function StaffReportPage({ params, searchParams }: { params
   if (!/^ER-[0-9A-Z]{6}$/.test(reference)) notFound()
   const report = await staffReport(reference)
   if (!report) notFound()
+  const videos = (await videosFor({ reportIds: [report.id] })).get(report.id) ?? []
   const { msg, contact } = await searchParams
   const notice = msg ? MESSAGES[msg] : undefined
   const mayModerate = can(me.role, 'queue.moderate')
@@ -209,6 +212,9 @@ export default async function StaffReportPage({ params, searchParams }: { params
               ))}
             </div>
           )}
+          {videos.map((v) => (
+            <VideoPlayer key={v.id} video={v} title={report.title} />
+          ))}
 
           <h2 className="related-head">Conversation and notes</h2>
           {report.messages.length === 0 ? (

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { VideoPlayer } from '@/components/VideoPlayer'
+import { videosFor } from '@/lib/videos'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { recordAudit } from '@/lib/audit'
@@ -37,6 +39,7 @@ export default async function StaffProjectPage({ params, searchParams }: { param
   const data = await staffProject(reference)
   if (!data) notFound()
   const { project: x, updates, mergedInto, others } = data
+  const videos = await videosFor({ updateIds: updates.map((e) => e.id) })
   const { msg, who } = await searchParams
   const notice = msg ? MESSAGES[msg] : undefined
   const c = findCouncil(x.state, x.council)
@@ -146,6 +149,9 @@ export default async function StaffProjectPage({ params, searchParams }: { param
                     ))}
                   </div>
                 )}
+                {(videos.get(e.id) ?? []).map((v) => (
+                  <VideoPlayer key={v.id} video={v} title={x.title} />
+                ))}
                 {e.review === 'pending' && x.review === 'published' && (
                   <div className="row-actions" style={{ marginTop: 8 }}>
                     {mayPublish && (
