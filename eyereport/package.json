@@ -22,6 +22,8 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@mux/mux-player-react": "^3.14.1",
+    "@mux/upchunk": "^3.5.0",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "maplibre-gl": "^5.24.1",

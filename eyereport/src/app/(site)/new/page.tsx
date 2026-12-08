@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { asc, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { requireCitizen } from '@/lib/citizen-auth'
-import { MAX_PHOTOS, NG_STATES, toLagosLocal } from '@/lib/report-validation'
+import { MAX_PHOTOS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, NG_STATES, toLagosLocal } from '@/lib/report-validation'
+import { videosEnabled } from '@/lib/mux'
 import { storageDir } from '@/lib/storage'
 import { ReportForm } from './ReportForm'
 
@@ -22,7 +23,7 @@ export default async function NewReport() {
         Tell us what you saw. Stay safe: never put yourself or others in danger to take a photo. Our editors check every report before it is
         published.
       </p>
-      <ReportForm categories={categories} states={[...NG_STATES]} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={!!storageDir()} />
+      <ReportForm categories={categories} states={[...NG_STATES]} now={toLagosLocal(new Date())} maxPhotos={MAX_PHOTOS} photosEnabled={!!storageDir()} video={{ enabled: videosEnabled(), maxBytes: MAX_VIDEO_BYTES, maxMinutes: MAX_VIDEO_SECONDS / 60 }} />
     </div>
   )
 }

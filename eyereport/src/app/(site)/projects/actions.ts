@@ -8,6 +8,9 @@ import { addUpdate, createProject, photosAreFree } from '@/lib/project-data'
 import { PROJECT_REF, projectSchema, updateSchema } from '@/lib/projects'
 import { RateLimiter } from '@/lib/rate-limit'
 import { projectsVisible } from '@/lib/settings'
+import { videoIsFree } from '@/lib/videos'
+
+const videoOf = (form: FormData) => (typeof form.get('video') === 'string' ? String(form.get('video')).slice(0, 40) : '')
 
 export type ProjectFormState = { error: string | null; fields: Record<string, string>; values: Record<string, string> }
 
@@ -44,8 +47,10 @@ export async function logProject(_prev: ProjectFormState, form: FormData): Promi
   const parsed = projectSchema().safeParse(raw)
   if (!parsed.success) return { error: 'Please check the highlighted fields.', fields: fieldErrors(parsed.error.issues), values }
   if (!(await photosAreFree(me.id, parsed.data.photos))) return { error: 'A photo could not be found. Remove it and add it again.', fields: {}, values }
+  const videoId = videoOf(form)
+  if (videoId && !(await videoIsFree(me.id, videoId))) return { error: 'The video could not be found. Remove it and add it again.', fields: {}, values }
   if (!projectsPerDay.hit(me.id)) return { error: 'You have logged many projects today. Please try again tomorrow.', fields: {}, values }
-  const reference = await createProject(me.id, parsed.data)
+  const reference = await createProject(me.id, parsed.data, videoId || null)
   if (!reference) return { error: 'Something went wrong. Please try again.', fields: {}, values }
   redirect(`/projects/new?sent=${reference}`)
 }
@@ -67,7 +72,9 @@ export async function sendUpdate(_prev: ProjectFormState, form: FormData): Promi
   const parsed = updateSchema().safeParse(raw)
   if (!parsed.success) return { error: 'Please check the highlighted fields.', fields: fieldErrors(parsed.error.issues), values }
   if (!(await photosAreFree(me.id, parsed.data.photos))) return { error: 'A photo could not be found. Remove it and add it again.', fields: {}, values }
+  const videoId = videoOf(form)
+  if (videoId && !(await videoIsFree(me.id, videoId))) return { error: 'The video could not be found. Remove it and add it again.', fields: {}, values }
   if (!updatesPerDay.hit(me.id)) return { error: 'You have sent many updates today. Please try again tomorrow.', fields: {}, values }
-  await addUpdate(me.id, project.id, parsed.data)
+  await addUpdate(me.id, project.id, parsed.data, videoId || null)
   redirect(`/projects/${reference}?msg=update_sent`)
 }

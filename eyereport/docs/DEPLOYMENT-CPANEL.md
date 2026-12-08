@@ -95,6 +95,21 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    each gets a one-time password to pass on in person or by phone. If every administrator is ever locked out, run
    the same script again: it gives that account a new one-time password.
 
+8. **Video (optional; until this is done the report form simply offers no video).** Video goes straight from the
+   citizen's phone to Mux, never through cPanel (D42).
+   1. In the Mux dashboard, create a **new environment** called *EyeReport* (keep it apart from Eye TV's).
+   2. In that environment: **Settings → Access Tokens → Generate new token**, with **Mux Video: Read and Write**
+      ticked. Copy the *Token ID* into `MUX_TOKEN_ID` and the *Token Secret* into `MUX_TOKEN_SECRET`.
+   3. **Settings → Signing Keys → Generate new key** (for Video). Copy the *Signing Key ID* into `MUX_SIGNING_KEY_ID`
+      and the *Base64-encoded Private Key* (one long line) into `MUX_SIGNING_KEY_PRIVATE`. Mux shows the private key
+      only once.
+   4. Optional but recommended: **Settings → Webhooks → Create new webhook** for this environment, URL
+      `https://reports.eyemedia.ng/api/webhooks/mux`. Copy its *Signing Secret* into `MUX_WEBHOOK_SECRET`. Without it
+      videos still work; they just take a little longer to appear after processing.
+   5. Optional: `MUX_VIDEO_QUALITY` = `basic` (default, cheapest), `plus` or `premium`.
+   6. **Save**, **Restart**, then *Run JS script* → **eyereport:check-setup**: the `MUX_` lines should say *Set*.
+      Never add `MUX_API_BASE`: it is for tests only.
+
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
 2. **Setup Node.js App** → EyeReport → **Restart**. Database changes are applied automatically on start.

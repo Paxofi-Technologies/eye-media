@@ -4,9 +4,11 @@
  *   npm run build && npm run db:migrate && npm run test:e2e
  */
 import { execFileSync, spawn } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
+import { startMockMux } from './mock-mux.mjs'
 
 const PORT = Number(process.env.E2E_APP_PORT ?? 3100)
 const BASE = `http://localhost:${PORT}`
@@ -15,11 +17,24 @@ const SHOTS = path.resolve('screenshots')
 rmSync(OUTBOX, { recursive: true, force: true })
 mkdirSync(SHOTS, { recursive: true })
 
+// Videos go to a stand-in for Mux (D42), with a real signing key so the playback tokens are genuine.
+const MUX_PORT = PORT + 1
+const muxEnv = {
+  MUX_API_BASE: `http://localhost:${MUX_PORT}`,
+  MUX_TOKEN_ID: 'test-token',
+  MUX_TOKEN_SECRET: 'test-secret',
+  MUX_WEBHOOK_SECRET: 'test-webhook-secret',
+  MUX_SIGNING_KEY_ID: 'test-key',
+  MUX_SIGNING_KEY_PRIVATE: Buffer.from(generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs1', format: 'pem' })).toString('base64'),
+}
+const mux = await startMockMux({ port: MUX_PORT, appUrl: BASE, tokenId: muxEnv.MUX_TOKEN_ID, tokenSecret: muxEnv.MUX_TOKEN_SECRET, webhookSecret: muxEnv.MUX_WEBHOOK_SECRET })
+const muxState = async () => (await fetch(`${mux.url}/__mock/state`)).json()
+
 // Started in its own process group so the whole server stops at the end (npx alone would leave it running).
 const app = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],
-  env: { ...process.env, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
+  env: { ...process.env, ...muxEnv, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
 })
 
 let failed = 0
@@ -190,6 +205,15 @@ try {
   await page.setInputFiles('[data-testid=photo-input]', { name: 'street.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await page.waitForSelector('.photo-state:text("Added")')
   check('a photo is shrunk and uploaded', (await page.$$('input[name=photos]')).length === 1)
+  // A video goes straight to Mux in 5 MB pieces; a file that is too large never starts.
+  const tooBig = await page.evaluate(async () => (await fetch('/api/uploads/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ size: 300 * 1024 * 1024 }) })).status)
+  check('a video over 200 MB is refused', tooBig === 413)
+  await page.setInputFiles('[data-testid=video-input]', { name: 'drain.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(12 * 1024 * 1024, 7) })
+  await page.waitForSelector('[data-testid=video-state]:text("Added")', { timeout: 30_000 })
+  const firstUpload = (await muxState()).uploads.at(-1)
+  check('a video is uploaded straight to Mux in pieces', firstUpload?.received === 12 * 1024 * 1024 && firstUpload.status === 'asset_created')
+  check('videos are private, basic quality and at most 1080p', JSON.stringify(firstUpload.settings.new_asset_settings.playback_policy) === '["signed"]' && firstUpload.settings.new_asset_settings.video_quality === 'basic' && firstUpload.settings.new_asset_settings.max_resolution_tier === '1080p')
+  check('the video is attached to the form', (await page.$$('input[name=video]')).length === 1)
   await page.check('#truthful')
   await page.screenshot({ path: `${SHOTS}/er-03-report-form-mobile.png`, fullPage: true })
   await page.click('form.form-card button[type=submit]')
@@ -205,6 +229,33 @@ try {
   check('photos are no larger than 2048 px', photoSize === 2048)
   await page.screenshot({ path: `${SHOTS}/er-04-report-sent-mobile.png`, fullPage: true })
   const photoUrl = await page.$eval('[data-testid=photos] img', (img) => img.src)
+  let ownVideo = false
+  for (let i = 0; i < 15 && !ownVideo; i++) {
+    await new Promise((r) => setTimeout(r, 700))
+    await page.reload()
+    ownVideo = !!(await page.$('[data-testid=video-player]'))
+  }
+  check('the reporter sees their video once Mux has prepared it', ownVideo && (await muxState()).webhooks.some((w) => w.type === 'video.asset.ready' && w.status === 204))
+  const poster = await page.$eval('[data-testid=video-player] img', (img) => img.getAttribute('src'))
+  const posterToken = JSON.parse(Buffer.from(/token=([^.]+)\.([^.]+)\./.exec(poster)[2], 'base64url').toString())
+  check('video pictures use a short-lived signed token', posterToken.aud === 't' && posterToken.kid === 'test-key' && posterToken.exp - Date.now() / 1000 <= 6 * 3600 + 60)
+  check('a forged Mux webhook is refused', (await fetch(`${BASE}/api/webhooks/mux`, { method: 'POST', headers: { 'Mux-Signature': 't=1,v1=00' }, body: '{}' })).status === 401)
+  // A video longer than five minutes is deleted from Mux once it is prepared.
+  await fetch(`${mux.url}/__mock/next-duration?s=400`, { method: 'POST' })
+  const longId = await page.evaluate(async () => {
+    const start = await (await fetch('/api/uploads/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ size: 10 }) })).json()
+    await fetch(start.url, { method: 'PUT', headers: { 'Content-Range': 'bytes 0-9/10' }, body: new Uint8Array(10) })
+    return start.id
+  })
+  let longGone = false
+  for (let i = 0; i < 20 && !longGone; i++) {
+    await new Promise((r) => setTimeout(r, 500))
+    const st = await muxState()
+    const up = st.uploads.at(-1)
+    longGone = !!up.asset_id && !st.assets.some((a) => a.id === up.asset_id) && st.webhooks.length >= 2
+  }
+  check('a video over five minutes is deleted from Mux', longGone)
+  await page.evaluate((id) => fetch(`/api/uploads/video/${id}`, { method: 'DELETE' }), longId)
 
   await page.goto(`${BASE}/dashboard`)
   check('the dashboard lists the report with its status', (await page.textContent('[data-testid=report-list]')).includes(reference))
@@ -237,6 +288,8 @@ try {
   const photoRes = await stranger.request.get(photoUrl)
   check('a report photo is private', photoRes.status() === 404)
   check('an unpublished report has no public page', (await stranger.goto(`${BASE}/r/${reference}`)).status() === 404)
+  const strangerVideo = await stranger.request.post(`${BASE}/api/uploads/video`, { data: { size: 10 }, headers: { Origin: BASE } })
+  check('only signed-in citizens can upload video', strangerVideo.status() === 401)
   void strangerRes
   const crossSite = await stranger.request.post(`${BASE}/api/uploads/photo`, { headers: { 'Content-Type': 'image/jpeg', Origin: 'https://evil.example' }, data: Buffer.from([0xff, 0xd8, 0xff]) })
   check('uploads from another site are refused', crossSite.status() === 403)
@@ -374,6 +427,7 @@ try {
   check('a published report has a public page', pub.status() === 200 && pubText.includes('Blocked drain flooding the street') && pubText.includes('Ojuelegba, Surulere, Lagos'))
   check('the public page hides the reporter and the street address', !pubText.includes(email) && !pubText.includes('Ward 4 primary school') && pubText.includes('EyeReport citizen'))
   check('photos of a published report are public', (await visitor.request.get(photoUrl)).status() === 200)
+  check('the video of a published report is public', !!(await visitor.$('[data-testid=video-player]')))
   await visitor.goto(`${BASE}/feed?state=lagos`)
   check('the feed lists it', !!(await visitor.$(`[data-testid=feed] a[href="/r/${reference}"]`)))
   await visitor.goto(`${BASE}/councils/lagos/surulere`)
@@ -634,6 +688,7 @@ try {
   try {
     process.kill(-app.pid, 'SIGTERM')
   } catch {}
+  mux.close()
   rmSync(OUTBOX, { recursive: true, force: true })
 }
 

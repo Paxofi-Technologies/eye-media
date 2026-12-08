@@ -153,6 +153,7 @@ export const reports = mysqlTable(
 )
 
 export const MEDIA_KINDS = ['photo', 'video'] as const
+export const VIDEO_STATUSES = ['uploading', 'processing', 'ready', 'errored'] as const
 
 /**
  * Photos and videos. Uploaded before the report is sent, so `report_id` is empty until then; unattached files are
@@ -173,6 +174,14 @@ export const reportMedia = mysqlTable(
     storageKey: varchar('storage_key', { length: 200 }),
     mimeType: varchar('mime_type', { length: 60 }).notNull(),
     byteSize: int('byte_size').notNull(),
+    // Videos (D42) live on Mux, not on our disk: the direct upload, the asset it became, its signed playback id.
+    muxUploadId: varchar('mux_upload_id', { length: 64 }),
+    muxAssetId: varchar('mux_asset_id', { length: 64 }),
+    muxPlaybackId: varchar('mux_playback_id', { length: 64 }),
+    videoStatus: mysqlEnum('video_status', VIDEO_STATUSES),
+    videoError: varchar('video_error', { length: 200 }),
+    durationSeconds: int('duration_seconds'),
+    checkedAt: ts('checked_at'),
     sortOrder: int('sort_order').notNull().default(0),
     createdAt: ts('created_at').notNull().$defaultFn(now),
   },
@@ -180,6 +189,8 @@ export const reportMedia = mysqlTable(
     index('report_media_report_idx').on(t.reportId),
     index('report_media_update_idx').on(t.projectUpdateId),
     index('report_media_orphan_idx').on(t.citizenId, t.reportId, t.createdAt),
+    index('report_media_asset_idx').on(t.muxAssetId),
+    index('report_media_upload_idx').on(t.muxUploadId),
   ],
 )
 

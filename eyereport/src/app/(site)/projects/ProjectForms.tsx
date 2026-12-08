@@ -3,6 +3,9 @@
 import { useActionState, useCallback, useState } from 'react'
 import { Field } from '@/components/Field'
 import { PhotoPicker } from '@/components/PhotoPicker'
+import { VideoPicker } from '@/components/VideoPicker'
+
+export type VideoConfig = { enabled: boolean; maxBytes: number; maxMinutes: number }
 import { councilLabel, councilsIn } from '@/lib/councils'
 import { formatDistance, isPreciseLocation } from '@/lib/location'
 import { PROGRESS_HELP, PROGRESS_LABELS, PROJECT_TYPE_LABELS, type Progress } from '@/lib/projects'
@@ -11,7 +14,7 @@ import { logProject, sendUpdate, type ProjectFormState } from './actions'
 const EMPTY: ProjectFormState = { error: null, fields: {}, values: {} }
 
 /** What the citizen saw: status, when, a note, photos and the truth statement. Shared by both forms. */
-function Evidence({ f, v, now, maxPhotos, photosEnabled, onBusy }: { f: Record<string, string>; v: Record<string, string>; now: string; maxPhotos: number; photosEnabled: boolean; onBusy: (b: boolean) => void }) {
+function Evidence({ f, v, now, maxPhotos, photosEnabled, video, onBusy, onVideoBusy }: { f: Record<string, string>; v: Record<string, string>; now: string; maxPhotos: number; photosEnabled: boolean; video: VideoConfig; onBusy: (b: boolean) => void; onVideoBusy: (b: boolean) => void }) {
   return (
     <>
       <div className="form-section">
@@ -43,6 +46,12 @@ function Evidence({ f, v, now, maxPhotos, photosEnabled, onBusy }: { f: Record<s
         <h2>Photos (recommended)</h2>
         <PhotoPicker max={maxPhotos} enabled={photosEnabled} onBusy={onBusy} />
       </div>
+      {video.enabled && (
+        <div className="form-section">
+          <h2>Video (optional)</h2>
+          <VideoPicker enabled maxBytes={video.maxBytes} maxMinutes={video.maxMinutes} onBusy={onVideoBusy} />
+        </div>
+      )}
       <div className="form-section">
         <div className="field">
           <label className="check" htmlFor="truthful">
@@ -56,10 +65,13 @@ function Evidence({ f, v, now, maxPhotos, photosEnabled, onBusy }: { f: Record<s
   )
 }
 
-export function NewProjectForm({ states, now, maxPhotos, photosEnabled, preset }: { states: string[]; now: string; maxPhotos: number; photosEnabled: boolean; preset: { state?: string; council?: string } }) {
+export function NewProjectForm({ states, now, maxPhotos, photosEnabled, video, preset }: { states: string[]; now: string; maxPhotos: number; photosEnabled: boolean; video: VideoConfig; preset: { state?: string; council?: string } }) {
   const [state, action, pending] = useActionState(logProject, EMPTY)
-  const [busy, setBusy] = useState(false)
+  const [photoBusy, setBusy] = useState(false)
+  const [videoBusy, setVideoBusy] = useState(false)
+  const busy = photoBusy || videoBusy
   const onBusy = useCallback((b: boolean) => setBusy(b), [])
+  const onVideoBusy = useCallback((b: boolean) => setVideoBusy(b), [])
   const f = state.fields
   const v = state.error ? state.values : { ...preset, ...state.values }
   const [chosenState, setChosenState] = useState(v.state ?? '')
@@ -189,20 +201,23 @@ export function NewProjectForm({ states, now, maxPhotos, photosEnabled, preset }
         </Field>
       </div>
 
-      <Evidence f={f} v={v} now={now} maxPhotos={maxPhotos} photosEnabled={photosEnabled} onBusy={onBusy} />
+      <Evidence f={f} v={v} now={now} maxPhotos={maxPhotos} photosEnabled={photosEnabled} video={video} onBusy={onBusy} onVideoBusy={onVideoBusy} />
       <div className="form-section">
         <button className="btn btn-primary" type="submit" disabled={pending || busy} data-testid="project-submit">
-          {pending ? 'Sending…' : busy ? 'Waiting for photos…' : 'Send project'}
+          {pending ? 'Sending…' : busy ? 'Waiting for uploads…' : 'Send project'}
         </button>
       </div>
     </form>
   )
 }
 
-export function UpdateForm({ reference, now, maxPhotos, photosEnabled }: { reference: string; now: string; maxPhotos: number; photosEnabled: boolean }) {
+export function UpdateForm({ reference, now, maxPhotos, photosEnabled, video }: { reference: string; now: string; maxPhotos: number; photosEnabled: boolean; video: VideoConfig }) {
   const [state, action, pending] = useActionState(sendUpdate, EMPTY)
-  const [busy, setBusy] = useState(false)
+  const [photoBusy, setBusy] = useState(false)
+  const [videoBusy, setVideoBusy] = useState(false)
+  const busy = photoBusy || videoBusy
   const onBusy = useCallback((b: boolean) => setBusy(b), [])
+  const onVideoBusy = useCallback((b: boolean) => setVideoBusy(b), [])
   return (
     <form action={action} className="form-card" noValidate data-testid="update-form">
       <input type="hidden" name="reference" value={reference} />
@@ -211,10 +226,10 @@ export function UpdateForm({ reference, now, maxPhotos, photosEnabled }: { refer
           {state.error}
         </div>
       )}
-      <Evidence f={state.fields} v={state.values} now={now} maxPhotos={maxPhotos} photosEnabled={photosEnabled} onBusy={onBusy} />
+      <Evidence f={state.fields} v={state.values} now={now} maxPhotos={maxPhotos} photosEnabled={photosEnabled} video={video} onBusy={onBusy} onVideoBusy={onVideoBusy} />
       <div className="form-section">
         <button className="btn btn-primary" type="submit" disabled={pending || busy} data-testid="update-submit">
-          {pending ? 'Sending…' : busy ? 'Waiting for photos…' : 'Send update'}
+          {pending ? 'Sending…' : busy ? 'Waiting for uploads…' : 'Send update'}
         </button>
       </div>
     </form>

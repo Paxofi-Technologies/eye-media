@@ -4,6 +4,7 @@ import { councilLabel, councilsIn } from '@/lib/councils'
 import { formatDistance, isPreciseLocation } from '@/lib/location'
 import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
+import { VideoPicker } from '@/components/VideoPicker'
 import { createReport, type ReportFormState } from './actions'
 
 type Category = { slug: string; name: string; group: 'election' | 'community' }
@@ -32,12 +33,14 @@ export function ReportForm({
   now,
   maxPhotos,
   photosEnabled,
+  video,
 }: {
   categories: Category[]
   states: string[]
   now: string
   maxPhotos: number
   photosEnabled: boolean
+  video: { enabled: boolean; maxBytes: number; maxMinutes: number }
 }) {
   const [state, action, pending] = useActionState<ReportFormState, FormData>(createReport, { error: null, fields: {}, values: {} })
   const [photos, setPhotos] = useState<Photo[]>([])
@@ -53,7 +56,8 @@ export function ReportForm({
     const name = (e.target as HTMLInputElement).name
     if (name && state.fields[name] && !fixed.has(name)) setEdited({ for: state, names: new Set([...fixed, name]) })
   }
-  const uploading = photos.some((p) => !p.id && !p.error)
+  const [videoBusy, setVideoBusy] = useState(false)
+  const uploading = photos.some((p) => !p.id && !p.error) || videoBusy
 
   async function addPhotos(files: FileList | null) {
     if (!files) return
@@ -251,6 +255,13 @@ export function ReportForm({
         )}
       </div>
 
+      {video.enabled && (
+        <div className="form-section">
+          <h2>Video (optional)</h2>
+          <VideoPicker enabled maxBytes={video.maxBytes} maxMinutes={video.maxMinutes} onBusy={setVideoBusy} />
+        </div>
+      )}
+
       <div className="form-section">
         <div className="field">
           <label className="check" htmlFor="showName">
@@ -279,7 +290,7 @@ export function ReportForm({
           )}
         </div>
         <button className="btn btn-primary" type="submit" disabled={pending || uploading}>
-          {pending ? 'Sending…' : uploading ? 'Waiting for photos…' : 'Send report'}
+          {pending ? 'Sending…' : uploading ? 'Waiting for uploads…' : 'Send report'}
         </button>
       </div>
     </form>
