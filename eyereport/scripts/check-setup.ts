@@ -4,6 +4,7 @@ import { access, stat } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
 import { r2Config, r2Delete, r2Get, r2Put } from '../src/lib/r2'
 import { checkSetup } from '../src/lib/setup-check'
+import { checkTurnstileSecret, turnstileEnabled } from '../src/lib/turnstile'
 import { databaseUrlProblem } from './migrate'
 
 /**
@@ -41,6 +42,10 @@ async function main() {
           : ' Check R2_ACCOUNT_ID.'
       lines.push({ name: 'R2 (live test)', level: 'error', note: `${msg}.${hint}` })
     }
+  }
+  if (turnstileEnabled()) {
+    const t = await checkTurnstileSecret()
+    lines.push({ name: 'Turnstile (live test)', level: t.ok ? 'ok' : 'error', note: t.note })
   }
   const tag = { ok: 'OK   ', warn: 'CHECK', error: 'WRONG' } as const
   for (const l of lines) console.log(`${tag[l.level]}  ${l.name.padEnd(20)} ${l.note}`)

@@ -10,6 +10,8 @@ const good = {
   R2_ACCESS_KEY_ID: 'r2id',
   R2_SECRET_ACCESS_KEY: 'r2secret',
   R2_BUCKET: 'eyereport-media',
+  TURNSTILE_SITE_KEY: '0x4AAAAAAAsitekey',
+  TURNSTILE_SECRET_KEY: '0x4AAAAAAAsecretkeysecretkey',
   MUX_TOKEN_ID: 'tok',
   MUX_TOKEN_SECRET: 'sec',
   MUX_SIGNING_KEY_ID: 'kid',
@@ -83,5 +85,13 @@ describe('checkSetup', () => {
     expect(level({ ...good, R2_BUCKET: 'https://x.r2.dev/eyereport' }, 'R2_BUCKET')?.level).toBe('error')
     expect(level({ ...good, R2_ENDPOINT: 'http://localhost:1' }, 'R2_ENDPOINT')?.level).toBe('error')
     expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('r2secret')
+  })
+  it('checks the Turnstile keys', () => {
+    expect(level({ ...good, TURNSTILE_SITE_KEY: undefined, TURNSTILE_SECRET_KEY: undefined }, 'TURNSTILE_SITE_KEY')?.level).toBe('warn')
+    expect(level({ ...good, TURNSTILE_SECRET_KEY: undefined }, 'TURNSTILE_SECRET_KEY')?.level).toBe('error')
+    expect(level({ ...good, TURNSTILE_SITE_KEY: '1x00000000000000000000AA' }, 'TURNSTILE_SITE_KEY')?.level).toBe('warn')
+    expect(level({ ...good, TURNSTILE_SITE_KEY: good.TURNSTILE_SECRET_KEY }, 'TURNSTILE_SITE_KEY')?.level).toBe('error')
+    expect(level({ ...good, TURNSTILE_VERIFY_URL: 'http://localhost:1' }, 'TURNSTILE_VERIFY_URL')?.level).toBe('error')
+    expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('secretkeysecretkey')
   })
 })

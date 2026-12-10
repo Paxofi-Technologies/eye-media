@@ -79,6 +79,20 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   }
   if (env.R2_ENDPOINT?.trim()) line('R2_ENDPOINT', 'error', 'For tests only. Delete it on cPanel.')
 
+  // Bot check (D45): both Turnstile keys, or neither.
+  const tsSite = env.TURNSTILE_SITE_KEY?.trim()
+  const tsSecret = env.TURNSTILE_SECRET_KEY?.trim()
+  if (!tsSite && !tsSecret) line('TURNSTILE_SITE_KEY', 'warn', 'Not set: no bot check on the sign-in forms (the rate limits still apply).')
+  else {
+    if (!tsSite) missing('TURNSTILE_SITE_KEY', ' The bot check stays off until both Turnstile keys are present.')
+    else if (/^[123]x0000/.test(tsSite)) line('TURNSTILE_SITE_KEY', 'warn', "This is one of Cloudflare's test keys, which do not stop bots. Use your widget's Site Key.")
+    else if (tsSite === tsSecret) line('TURNSTILE_SITE_KEY', 'error', 'Same as the secret key. The Site Key is the shorter, public one.')
+    else line('TURNSTILE_SITE_KEY', 'ok', 'Set.')
+    if (!tsSecret) missing('TURNSTILE_SECRET_KEY', ' The bot check stays off until both Turnstile keys are present.')
+    else line('TURNSTILE_SECRET_KEY', 'ok', 'Set.')
+  }
+  for (const name of ['TURNSTILE_VERIFY_URL', 'TURNSTILE_SCRIPT_URL']) if (env[name]?.trim()) line(name, 'error', 'For tests only. Delete it on cPanel.')
+
   // Video (D42): optional. Both the API token and the signing key are needed; the webhook is optional.
   const muxApi = !!(env.MUX_TOKEN_ID?.trim() && env.MUX_TOKEN_SECRET?.trim())
   const muxSigning = !!(env.MUX_SIGNING_KEY_ID?.trim() && env.MUX_SIGNING_KEY_PRIVATE?.trim())

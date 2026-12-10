@@ -129,6 +129,18 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
       a backup. After that you may delete `STORAGE_DIR` (and later the folder); photos then come only from R2.
    Never add `R2_ENDPOINT`: it is for tests only.
 
+10. **Bot check: Cloudflare Turnstile (D45).** Protects *Create account*, citizen *Sign in* and the staff sign-in.
+    Most people never see it; now and then someone is asked to tick a box.
+    1. Cloudflare dashboard → **Turnstile** → **Add widget**. Name: `EyeReport`. Hostname: `reports.eyemedia.ng`
+       (add `eyemedia.ng` too only if a form ever moves there). Widget mode: **Managed**. Pre-clearance: **No**.
+       **Create**.
+    2. Copy the **Site Key** into `TURNSTILE_SITE_KEY` and the **Secret Key** into `TURNSTILE_SECRET_KEY`.
+    3. **Save**, **Restart**, then *Run JS script* → **eyereport:check-setup**. *Turnstile (live test)* should say
+       *Cloudflare accepts the secret key*.
+    4. Open `https://reports.eyemedia.ng/login` in a private window and sign in as usual: it should just work.
+    If Cloudflare is ever unreachable, the forms keep working (the rate limits still apply) and the app log says so.
+    Never add `TURNSTILE_VERIFY_URL` or `TURNSTILE_SCRIPT_URL`: they are for tests only.
+
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
 2. **Setup Node.js App** → EyeReport → **Restart**. Database changes are applied automatically on start.
@@ -176,6 +188,7 @@ across) or take a project down with a reason.
 | *eyereport:migrate* says `Invalid URL` or “DATABASE_URL is not a valid address” | A special character in the database password | See the note on special characters in step 5. |
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
 | “Photo upload is not available yet” on the report form | Neither R2 nor `STORAGE_DIR` is set up | Set up R2 (step 9), or create the folder (step 6) and set `STORAGE_DIR`; restart. |
+| “The security check did not pass” or “Please wait for the security check” on sign-in | Turnstile could not run (an ad-blocker, or the hostname is not on the widget) | Try another browser; in Cloudflare → Turnstile → EyeReport, check the hostname is `reports.eyemedia.ng`. Run eyereport:check-setup. |
 | “The photo could not be saved just now” | R2 refused or did not answer | Run eyereport:check-setup: the *R2 (live test)* line says what is wrong (key, bucket or account ID). |
 | An older photo is missing after moving to R2 | `STORAGE_DIR` was removed before eyereport:move-photos-to-r2 copied it | Put `STORAGE_DIR` back, restart, run eyereport:move-photos-to-r2 again. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |
