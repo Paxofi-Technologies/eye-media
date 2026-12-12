@@ -20,6 +20,7 @@ import { sendMail, type Mail } from '@/lib/mail'
 import { explainMailError } from '@/lib/mail-transport'
 import { checkCode, cleanCode, triesLeft } from '@/lib/otp'
 import { RateLimiter } from '@/lib/rate-limit'
+import { TURNSTILE_MESSAGE, verifyTurnstile } from '@/lib/turnstile'
 
 const HOUR = 60 * 60_000
 // Each limit protects someone: the visitor's own address, the inbox being written to, the phone number, and the
@@ -62,6 +63,9 @@ export async function join(_prev: JoinState, form: FormData): Promise<JoinState>
     return { error: 'Please check the highlighted fields.', fields, values }
   }
   const { name, phone, email } = parsed.data
+  // The bot check comes before the limits, so a bot cannot use up a real person's allowance (D45).
+  const human = await verifyTurnstile(form, 'join')
+  if (human === 'missing' || human === 'failed') return { error: TURNSTILE_MESSAGE[human], fields: {}, values }
   const ip = hashIp(await clientIp())
   if (!sendsPerIp.hit(ip) || !sendsPerEmail.hit(email) || !sendsPerPhone.hit(phone) || !sendsOverall.hit('all')) {
     return { error: TOO_MANY, fields: {}, values }
@@ -110,6 +114,8 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   const parsed = loginPhoneSchema.safeParse({ phone: phoneInput })
   if (!parsed.success) return { error: parsed.error.issues[0]!.message, phone: phoneInput }
   const { phone } = parsed.data
+  const human = await verifyTurnstile(form, 'login')
+  if (human === 'missing' || human === 'failed') return { error: TURNSTILE_MESSAGE[human], phone: phoneInput }
   const ip = hashIp(await clientIp())
   if (!sendsPerIp.hit(ip) || !sendsPerPhone.hit(phone) || !sendsOverall.hit('all')) return { error: TOO_MANY, phone: phoneInput }
 

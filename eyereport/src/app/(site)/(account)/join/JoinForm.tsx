@@ -4,10 +4,12 @@ import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { Field } from '@/components/Field'
 import { join, type JoinState } from '@/app/actions'
+import { Turnstile } from '@/components/Turnstile'
+import type { TurnstileClient } from '@/lib/turnstile'
 
 const initial: JoinState = { error: null, fields: {}, values: { name: '', phone: '', email: '' } }
 
-export function JoinForm() {
+export function JoinForm({ turnstile }: { turnstile: TurnstileClient }) {
   const [state, action, pending] = useActionState(join, initial)
   const [edited, setEdited] = useState<{ for: JoinState; names: Set<string> }>({ for: state, names: new Set() })
   const fixed = edited.for === state ? edited.names : new Set<string>()
@@ -45,6 +47,7 @@ export function JoinForm() {
           </div>
         )}
       </div>
+      <Turnstile config={turnstile} action="join" attempt={state} />
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {pending ? 'Creating your account…' : 'Create account'}
       </button>

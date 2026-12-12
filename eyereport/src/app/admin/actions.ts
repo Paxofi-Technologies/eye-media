@@ -10,6 +10,7 @@ import { recordAudit } from '@/lib/audit'
 import { hashPassword, passwordProblem, temporaryPassword, verifyPassword } from '@/lib/password'
 import { RateLimiter } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request'
+import { TURNSTILE_MESSAGE, verifyTurnstile } from '@/lib/turnstile'
 import { authorize, createStaffSession, destroyStaffSession, endAllStaffSessions, getCurrentStaff } from '@/lib/staff-auth'
 
 const MIN15 = 15 * 60_000
@@ -28,6 +29,8 @@ export async function staffLogin(_prev: LoginState, formData: FormData): Promise
   const password = String(formData.get('password') ?? '').slice(0, 200)
   const next = safeAdminNext(formData.get('next'))
   if (!email || !password) return { error: 'Enter your email and password.', email }
+  const human = await verifyTurnstile(formData, 'staff-login')
+  if (human === 'missing' || human === 'failed') return { error: TURNSTILE_MESSAGE[human], email }
   const ip = await clientIp()
   if (!loginsPerIp.hit(ip) || !loginsPerEmail.hit(email)) return { error: 'Too many attempts. Wait 15 minutes and try again.', email }
 

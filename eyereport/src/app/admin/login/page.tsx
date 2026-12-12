@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getCurrentStaff } from '@/lib/staff-auth'
+import { turnstileClient } from '@/lib/turnstile'
 import { StaffLoginForm } from './StaffLoginForm'
 
 export const metadata: Metadata = { title: 'Sign in' }
@@ -12,7 +13,7 @@ export default async function StaffLoginPage({ searchParams }: { searchParams: P
     <div className="account-card">
       <h1>Staff sign in</h1>
       <p>For Eye Media editors and moderators. Reporters sign in on the main EyeReport site.</p>
-      <StaffLoginForm next={typeof next === 'string' ? next : '/admin'} />
+      <StaffLoginForm next={typeof next === 'string' ? next : '/admin'} turnstile={turnstileClient()} />
     </div>
   )
 }

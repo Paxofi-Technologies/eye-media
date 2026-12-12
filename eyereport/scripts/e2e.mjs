@@ -10,6 +10,7 @@ import path from 'node:path'
 import { chromium } from 'playwright'
 import { startMockMux } from './mock-mux.mjs'
 import { startMockR2 } from './mock-r2.mjs'
+import { startMockTurnstile } from './mock-turnstile.mjs'
 
 const PORT = Number(process.env.E2E_APP_PORT ?? 3100)
 const BASE = `http://localhost:${PORT}`
@@ -35,11 +36,17 @@ const muxState = async () => (await fetch(`${mux.url}/__mock/state`)).json()
 const r2 = await startMockR2({ accessKeyId: 'r2-test-id', bucket: 'eyereport-media' })
 const r2Env = { R2_ENDPOINT: r2.url, R2_ACCESS_KEY_ID: 'r2-test-id', R2_SECRET_ACCESS_KEY: 'r2-test-secret', R2_BUCKET: 'eyereport-media' }
 
+// The bot check on the sign-in forms talks to a stand-in for Cloudflare Turnstile (D45).
+const turnstile = await startMockTurnstile({ secret: 'ts-secret' })
+const turnstileEnv = { TURNSTILE_SITE_KEY: 'ts-site', TURNSTILE_SECRET_KEY: 'ts-secret', TURNSTILE_VERIFY_URL: turnstile.verifyUrl, TURNSTILE_SCRIPT_URL: turnstile.scriptUrl }
+/** Waits for the (instant, invisible) Turnstile answer, as a person's browser would have by the time they press the button. */
+const human = (p) => p.waitForFunction(() => !!document.querySelector('[data-testid=turnstile] input[name="cf-turnstile-response"]')?.value)
+
 // Started in its own process group so the whole server stops at the end (npx alone would leave it running).
 const app = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],
-  env: { ...process.env, ...muxEnv, ...r2Env, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
+  env: { ...process.env, ...muxEnv, ...r2Env, ...turnstileEnv, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
 })
 
 let failed = 0
@@ -86,6 +93,7 @@ try {
   const res = await fetch(`${BASE}/`)
   check('home page answers 200', res.status === 200)
   check('content security policy is set', /script-src 'self' 'nonce-/.test(res.headers.get('content-security-policy') ?? ''))
+  check('the security policy allows only Cloudflare Turnstile to be framed', /frame-src https:\/\/challenges\.cloudflare\.com[ ;]/.test(res.headers.get('content-security-policy') ?? ''))
   check('staging is hidden from search engines', /noindex/.test(res.headers.get('x-robots-tag') ?? ''))
   check('health check answers', (await fetch(`${BASE}/api/health`)).status === 200)
 
@@ -98,6 +106,7 @@ try {
   await page.fill('#name', 'A')
   await page.fill('#phone', '123')
   await page.fill('#email', 'not-an-email')
+  await human(page)
   await page.click('button[type=submit]')
   await page.waitForSelector('#phone-error')
   check('join explains a wrong phone number', (await page.textContent('#phone-error')).includes('mobile number'))
@@ -109,6 +118,7 @@ try {
   await page.fill('#email', email)
   await page.check('#terms')
   await page.screenshot({ path: `${SHOTS}/er-01-join-mobile.png`, fullPage: true })
+  await human(page)
   await page.click('button[type=submit]')
   await page.waitForURL(/\/verify\?via=join/)
   const code = lastCodeFor(email)
@@ -140,6 +150,7 @@ try {
   check('signing out ends the session', await page.isVisible('text=I have an account'))
   await page.goto(`${BASE}/login`)
   await page.fill('#phone', phoneIntl)
+  await human(page)
   await page.click('button[type=submit]')
   await page.waitForURL(/\/verify\?via=login/)
   const code2 = lastCodeFor(email)
@@ -154,6 +165,20 @@ try {
   const before = mails().length
   await other.goto(`${BASE}/login`)
   await other.fill('#phone', '0909 000 0001')
+  // The bot check: a missing or failed answer is refused before anything is sent, then a fresh one works.
+  await human(other)
+  await other.evaluate(() => document.querySelector('[data-testid=turnstile] input').remove())
+  await other.click('button[type=submit]')
+  await other.waitForSelector('.alert-error')
+  check('a sign-in without the bot check is refused', (await other.textContent('.alert-error')).includes('security check'))
+  await other.waitForTimeout(200)
+  await human(other)
+  await other.evaluate(() => { document.querySelector('[data-testid=turnstile] input').value = 'fail:login:0:x' })
+  await other.click('button[type=submit]')
+  await other.waitForFunction(() => /did not pass/.test(document.querySelector('.alert-error')?.textContent ?? ''))
+  check('a failed bot check is refused and sends nothing', mails().length === before)
+  await other.waitForTimeout(200)
+  await human(other)
   await other.click('button[type=submit]')
   await other.waitForURL(/\/verify\?via=login/)
   check('an unknown number looks the same and sends nothing', mails().length === before)
@@ -168,6 +193,7 @@ try {
   await other.fill('#phone', '0909 000 0002')
   await other.fill('#email', email)
   await other.check('#terms')
+  await human(other)
   await other.click('button[type=submit]')
   await other.waitForURL(/\/verify\?via=join/)
   const notice = mails().at(-1)
@@ -325,10 +351,13 @@ try {
   await staff.goto(`${BASE}/admin/login`)
   await staff.fill('#email', adminEmail)
   await staff.fill('#password', 'not-the-password')
+  await human(staff)
   await staff.click('main button[type=submit]')
   await staff.waitForSelector('.alert-error')
   check('a wrong staff password is refused', (await staff.textContent('.alert-error')).includes('do not match'))
   await staff.fill('#password', oneTime)
+  await staff.waitForTimeout(200) // the check starts again after the error (each answer works once)
+  await human(staff)
   await staff.click('main button[type=submit]')
   await staff.waitForURL(/\/admin\/account$/)
   check('a one-time password must be replaced first', (await staff.textContent('h1')).includes('Choose your password'))
@@ -407,6 +436,7 @@ try {
   await mod.goto(`${BASE}/admin/login`)
   await mod.fill('#email', modEmail)
   await mod.fill('#password', modPassword)
+  await human(mod)
   await mod.click('main button[type=submit]')
   await mod.waitForURL(/\/admin\/account$/)
   await mod.fill('#current', modPassword)
@@ -719,6 +749,9 @@ try {
   await phone.close()
 
   const staffCookie = (await staffCtx.cookies()).find((c) => c.name.endsWith('eye_staff'))
+  const actions = new Set(turnstile.checks.filter((c) => c.success).map((c) => c.action))
+  check('the bot check guards joining, citizen sign-in and staff sign-in', ['join', 'login', 'staff-login'].every((a) => actions.has(a)))
+  check('each bot check answer is used once', turnstile.checks.filter((c) => c.success).length === new Set(turnstile.checks.filter((c) => c.success).map((c) => c.token)).size)
   check('staff cookie is httpOnly and SameSite=Lax', !!staffCookie && staffCookie.httpOnly && staffCookie.sameSite === 'Lax')
 } catch (e) {
   console.error(e)
@@ -730,6 +763,7 @@ try {
   } catch {}
   mux.close()
   void r2.close()
+  void turnstile.close()
   rmSync(OUTBOX, { recursive: true, force: true })
 }
 
