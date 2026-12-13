@@ -111,6 +111,14 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
     if (q && !['basic', 'plus', 'premium'].includes(q)) line('MUX_VIDEO_QUALITY', 'error', 'Use basic (the default), plus or premium.')
   }
   if (env.MUX_API_BASE?.trim()) line('MUX_API_BASE', 'error', 'For tests only. Delete it on cPanel.')
+  // Thread cap (D46): shared hosting limits threads per account; Node starts one helper thread per CPU core otherwise.
+  const nodeOptions = env.NODE_OPTIONS?.trim() ?? ''
+  const pool = /--v8-pool-size=(\d+)/.exec(nodeOptions)
+  if (!pool) line('NODE_OPTIONS', 'error', 'Set it to --v8-pool-size=2. Without it the site can stop with "Service Unavailable" when the account runs out of threads.')
+  else if (Number(pool[1]) < 1 || Number(pool[1]) > 4) line('NODE_OPTIONS', 'warn', 'Use --v8-pool-size=2.')
+  else line('NODE_OPTIONS', 'ok', `--v8-pool-size=${pool[1]}.`)
+  const uv = env.UV_THREADPOOL_SIZE?.trim()
+  if (uv && !/^[1-4]$/.test(uv)) line('UV_THREADPOOL_SIZE', 'warn', 'Use 2 (or delete it: the app sets 2 itself).')
   if (env.TRUSTED_IP_HEADER?.trim() && env.TRUSTED_IP_HEADER.trim().toLowerCase() !== 'cf-connecting-ip')
     line('TRUSTED_IP_HEADER', 'warn', 'Usually cf-connecting-ip, and only when the Cloudflare record is proxied (orange cloud).')
   return out
