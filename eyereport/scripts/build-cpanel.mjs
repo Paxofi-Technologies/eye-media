@@ -37,6 +37,8 @@ for (const name of ['migrate', 'mail-test', 'create-admin', 'check-setup', 'move
     format: 'cjs',
     external: ['@node-rs/argon2', 'dotenv'],
     logLevel: 'warning',
+    // The cPanel scripts run next to the site under the same thread limit (D46): keep their I/O pool small too.
+    banner: { js: "process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || '2';" },
   })
 }
 // argon2 (native) is traced by Next; dotenv is dev-only, so stub it for the bundled scripts.

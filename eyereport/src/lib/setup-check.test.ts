@@ -10,6 +10,7 @@ const good = {
   R2_ACCESS_KEY_ID: 'r2id',
   R2_SECRET_ACCESS_KEY: 'r2secret',
   R2_BUCKET: 'eyereport-media',
+  NODE_OPTIONS: '--v8-pool-size=2',
   TURNSTILE_SITE_KEY: '0x4AAAAAAAsitekey',
   TURNSTILE_SECRET_KEY: '0x4AAAAAAAsecretkeysecretkey',
   MUX_TOKEN_ID: 'tok',
@@ -93,5 +94,11 @@ describe('checkSetup', () => {
     expect(level({ ...good, TURNSTILE_SITE_KEY: good.TURNSTILE_SECRET_KEY }, 'TURNSTILE_SITE_KEY')?.level).toBe('error')
     expect(level({ ...good, TURNSTILE_VERIFY_URL: 'http://localhost:1' }, 'TURNSTILE_VERIFY_URL')?.level).toBe('error')
     expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('secretkeysecretkey')
+  })
+  it('asks for the thread cap', () => {
+    expect(level({ ...good, NODE_OPTIONS: undefined }, 'NODE_OPTIONS')?.level).toBe('error')
+    expect(level({ ...good, NODE_OPTIONS: '--max-old-space-size=512' }, 'NODE_OPTIONS')?.level).toBe('error')
+    expect(level({ ...good, NODE_OPTIONS: '--max-old-space-size=512 --v8-pool-size=2' }, 'NODE_OPTIONS')?.level).toBe('ok')
+    expect(level({ ...good, UV_THREADPOOL_SIZE: '64' }, 'UV_THREADPOOL_SIZE')?.level).toBe('warn')
   })
 })

@@ -26,6 +26,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    | `MAIL_FROM` | `EyeReport` (the sender name; emails come from the `SMTP_USER` address. cPanel deletes anything typed in `< >`) |
    | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link) |
    | `STORAGE_DIR` | where report photos are kept, e.g. `/home/CPANELUSER/eyereport-storage` (see step 6) |
+   | `NODE_OPTIONS` | `--v8-pool-size=2` (keeps Node.js within the hosting account's thread limit, D46) |
    | `TRUSTED_IP_HEADER` | `cf-connecting-ip`, **only if** the Cloudflare record for reports.eyemedia.ng is proxied (orange cloud) |
 
    **Special characters in the database password.** `DATABASE_URL` is an address, so characters such as `#`, `@`, `/`, `?`, `:`, `%`
@@ -184,6 +185,7 @@ across) or take a project down with a reason.
 | “We could not send the email just now” | SMTP settings wrong, or the mailbox password changed | Run **eyereport:mail-test** under *Run JS script*: it names the problem and the fix. The same reason is in `stderr.log` (`[eyereport] email not sent`). |
 | Mail test says the certificate does not match | `SMTP_HOST` is `localhost` but `SMTP_TLS_SERVERNAME` is missing or wrong | The test names the certificate, e.g. `das132.truehost.cloud`: set `SMTP_TLS_SERVERNAME` to that name, Save, run it again. |
 | Mail test says the login was refused | Wrong mailbox password, or `SMTP_USER` is not the full address | Reset the password in **Email Accounts** and update `SMTP_PASS`. |
+| 503 / “Service Unavailable” on every page, and `stderr.log` or a script says `pthread_create: Resource temporarily unavailable` | The hosting account ran out of threads (D46) | Check `NODE_OPTIONS=--v8-pool-size=2` is set (and on Eye TV's app if it shares the account). **Stop App**, wait 2 minutes, **Start App**. If it persists, ask Truehost to stop all node processes on the account. |
 | 503 on every page | Wrong Node.js version, or database settings wrong | `stderr.log` in the app folder says which. Node.js must be **22**. For the database, `stderr.log` shows `database setup failed` with the reason. |
 | *eyereport:migrate* says `Invalid URL` or “DATABASE_URL is not a valid address” | A special character in the database password | See the note on special characters in step 5. |
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |

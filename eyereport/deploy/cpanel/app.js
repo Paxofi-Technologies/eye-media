@@ -22,6 +22,15 @@ if (major < 22) {
 }
 
 
+// Shared hosting caps how many processes and threads an account may run (CloudLinux), and Node.js starts helper
+// threads per CPU core, which on a big shared server is a lot ("pthread_create: Resource temporarily unavailable",
+// D46). Cap the I/O thread pool here, before anything uses it. The JavaScript engine's own threads can only be capped
+// when Node starts, so NODE_OPTIONS=--v8-pool-size=2 is set under Environment variables (eyereport:check-setup checks it).
+process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || '2'
+if (!/--v8-pool-size=\d/.test(process.env.NODE_OPTIONS || '')) {
+  console.error('[eyereport] NODE_OPTIONS=--v8-pool-size=2 is not set: Node.js will start one helper thread per CPU core. Add it under Environment variables (D46).')
+}
+
 process.env.NODE_ENV = 'production'
 process.env.PORT = process.env.PORT || '3000'
 process.env.HOSTNAME = process.env.HOSTNAME || '127.0.0.1'
