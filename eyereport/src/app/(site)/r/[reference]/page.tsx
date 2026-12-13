@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { videosFor } from '@/lib/videos'
+import { eyeTvLinkFor } from '@/lib/eyetv-handoff'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { placeOf } from '@/components/FeedList'
@@ -28,6 +29,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
   const council = findCouncil(report.state, report.council)
   // The public only sees videos that are ready (D42).
   const videos = ((await videosFor({ reportIds: [report.id] })).get(report.id) ?? []).filter((v) => v.state === 'ready')
+  const eyeTv = videos.length ? await eyeTvLinkFor(report.id) : null
   return (
     <article className="wrap narrow section-pad" data-testid="public-report">
       <p style={{ margin: '0 0 16px' }}>
@@ -61,6 +63,13 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
       {videos.map((v) => (
         <VideoPlayer key={v.id} video={v} title={report.title} />
       ))}
+      {eyeTv && (
+        <p data-testid="eyetv-link">
+          <a href={eyeTv} target="_blank" rel="noopener">
+            Watch on Eye TV ↗
+          </a>
+        </p>
+      )}
 
       <dl className="details" style={{ marginTop: 20 }}>
         <div>

@@ -11,7 +11,9 @@ import { can } from '@/lib/rbac'
 import { STATUS_LABEL } from '@/lib/report-validation'
 import { staffReport } from '@/lib/staff-reports'
 import { requireStaff } from '@/lib/staff-auth'
-import { addNote, moderate, setCouncil } from './actions'
+import { addNote, moderate, sendToEyeTv, setCouncil } from './actions'
+import { handoffEnabled, handoffFor, STATUS_TEXT } from '@/lib/eyetv-handoff'
+import { PUBLIC_STATUSES } from '@/lib/moderation'
 import { councilLabel, councilPath, councilsIn, findCouncil } from '@/lib/councils'
 
 export const metadata: Metadata = { title: 'Report' }
@@ -31,6 +33,12 @@ const MESSAGES: Record<string, { kind: 'success' | 'error'; text: string }> = {
   council_set: { kind: 'success', text: 'Local government saved.' },
   missing_council: { kind: 'error', text: 'Choose a local government in the report’s state.' },
   unknown: { kind: 'error', text: 'Unknown action.' },
+  eyetv_queued: { kind: 'success', text: 'The video is on its way to Eye TV.' },
+  eyetv_requeued: { kind: 'success', text: 'Sending to Eye TV again.' },
+  eyetv_exists: { kind: 'error', text: 'This report has already been sent to Eye TV.' },
+  eyetv_no_video: { kind: 'error', text: 'This report has no usable video to send.' },
+  eyetv_disabled: { kind: 'error', text: 'Sending to Eye TV is not set up yet (EYE_REPORT_WEBHOOK_SECRET and Mux).' },
+  eyetv_not_public: { kind: 'error', text: 'Only published reports can be sent to Eye TV.' },
 }
 
 // Buttons that act at once; the others open a small form.
@@ -64,6 +72,10 @@ export default async function StaffReportPage({ params, searchParams }: { params
   const mayModerate = can(me.role, 'queue.moderate')
   const council = findCouncil(report.state, report.council)
   const actions = availableActions(report.status, (p) => can(me.role, p))
+  const handoff = await handoffFor(report.id)
+  const hasVideo = videos.some((v) => v.state !== 'errored')
+  const mayPublish = can(me.role, 'report.publish')
+  const canSendEyeTv = mayPublish && handoffEnabled() && hasVideo && PUBLIC_STATUSES.includes(report.status) && (!handoff || handoff.status === 'failed')
 
   // Contact details are shown only on request, and every look is logged (staff need them to verify, not to browse).
   const showContact = contact === '1' && mayModerate
@@ -299,6 +311,59 @@ export default async function StaffReportPage({ params, searchParams }: { params
               )
             })}
           </div>
+
+          {(handoff || canSendEyeTv) && (
+            <div className="panel" id="eyetv" data-testid="eyetv">
+              <h2>Eye TV</h2>
+              {handoff ? (
+                <dl className="details">
+                  <div>
+                    <dt>Status</dt>
+                    <dd data-testid="eyetv-status" data-status={handoff.status}>
+                      {STATUS_TEXT[handoff.status]}
+                    </dd>
+                  </div>
+                  {handoff.eyeTvUrl && handoff.status === 'published' && (
+                    <div>
+                      <dt>On Eye TV</dt>
+                      <dd>
+                        <a href={handoff.eyeTvUrl} target="_blank" rel="noopener noreferrer">
+                          Watch on Eye TV ↗
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                  {handoff.lastError && (
+                    <div>
+                      <dt>{handoff.status === 'failed' ? 'Why' : 'Last problem'}</dt>
+                      <dd data-testid="eyetv-error">{handoff.lastError}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Sent by</dt>
+                    <dd>
+                      {handoff.requestedByName} · {formatLagos(handoff.createdAt)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="lead" style={{ marginTop: 0 }}>
+                  This report was published before videos went to Eye TV automatically.
+                </p>
+              )}
+              {canSendEyeTv && (
+                <form action={sendToEyeTv}>
+                  <input type="hidden" name="reference" value={report.reference} />
+                  <button className="btn btn-ghost btn-sm" type="submit" data-action="eyetv">
+                    {handoff ? 'Send again' : 'Send to Eye TV'}
+                  </button>
+                </form>
+              )}
+              {handoff && ['sent', 'published'].includes(handoff.status) && !PUBLIC_STATUSES.includes(report.status) && (
+                <p className="help">This report is no longer published here. Ask the Eye TV editors to take the video down if needed.</p>
+              )}
+            </div>
+          )}
 
           <div className="panel" id="reporter">
             <h2>Reporter</h2>

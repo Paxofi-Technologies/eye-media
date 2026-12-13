@@ -97,7 +97,10 @@ export type MuxAsset = {
   passthrough?: string
   playback_ids?: { id: string; policy: string }[]
   errors?: { messages?: string[] }
+  /** MP4 copies (D47). Newer assets list one file per requested resolution; older ones (mp4_support) one set. */
+  static_renditions?: { status?: string; files?: MuxStaticFile[] }
 }
+export type MuxStaticFile = { id?: string; name: string; status?: string; resolution?: string; ext?: string }
 
 export function createDirectUpload(input: { corsOrigin: string; passthrough: string }) {
   return muxRequest<MuxDirectUpload>('POST', '/video/v1/uploads', {
@@ -148,4 +151,47 @@ export function verifyWebhook(rawBody: string, header: string | null, secret: st
   const given = Buffer.from(parts.v1, 'hex')
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false
   return Math.abs(Math.floor(now / 1000) - t) <= 300
+}
+
+/* ------------------------------ MP4 copies (Eye TV, D47) ------------------------------ */
+
+const MP4_NAMES = ['highest.mp4', 'capped-1080p.mp4', 'high.mp4']
+
+/** The best downloadable MP4 Mux has made for this asset, and whether it is ready yet. */
+export function mp4Of(asset: Pick<MuxAsset, 'static_renditions'>): { name: string; ready: boolean; errored: boolean } | null {
+  const sr = asset.static_renditions
+  const files = sr?.files ?? []
+  for (const name of MP4_NAMES) {
+    const f = files.find((x) => x.name === name)
+    if (!f) continue
+    const status = f.status ?? sr?.status
+    return { name, ready: status === 'ready', errored: status === 'errored' || status === 'skipped' || status === 'disabled' }
+  }
+  if (sr?.status === 'errored' || sr?.status === 'disabled') return { name: '', ready: false, errored: true }
+  return null
+}
+
+/**
+ * Asks Mux for an MP4 copy of one asset (only for videos sent to Eye TV, so storage stays small). Uses the current
+ * static-renditions call, and the older mp4_support setting on accounts that do not have it. "Already exists" is fine.
+ */
+export async function requestMp4(assetId: string): Promise<void> {
+  const enc = encodeURIComponent(assetId)
+  try {
+    await muxRequest('POST', `/video/v1/assets/${enc}/static-renditions`, { resolution: 'highest' })
+  } catch (e) {
+    if (!(e instanceof MuxError) || (e.status !== 400 && e.status !== 404 && e.status !== 409)) throw e
+    if (/already/i.test(e.message)) return
+    try {
+      await muxRequest('PUT', `/video/v1/assets/${enc}/mp4-support`, { mp4_support: 'capped-1080p' })
+    } catch (e2) {
+      if (e2 instanceof MuxError && /already/i.test(e2.message)) return
+      throw e2
+    }
+  }
+}
+
+/** A time-limited https link to the MP4 that Eye TV (through its own Mux) can download. */
+export function signedMp4Url(playbackId: string, fileName: string, ttlSeconds = 12 * 60 * 60): string {
+  return `https://stream.mux.com/${encodeURIComponent(playbackId)}/${fileName}?token=${signPlaybackToken(playbackId, 'v', ttlSeconds)}`
 }

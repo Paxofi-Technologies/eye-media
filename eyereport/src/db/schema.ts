@@ -452,3 +452,41 @@ export type Citizen = typeof citizens.$inferSelect
 export type Report = typeof reports.$inferSelect
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
 export type ReportCategory = typeof reportCategories.$inferSelect
+
+/**
+ * Hand-off of a published report's video to Eye TV (D34, D47). One row per report; Eye TV is told the report's
+ * reference, never who sent it. The background job moves a row along:
+ *   waiting_video → preparing_mp4 → sending → sent → published | rejected | unpublished
+ * and to failed (with the reason) when Eye TV refuses it or retries run out. Staff can send a failed one again.
+ */
+export const HANDOFF_STATUSES = ['waiting_video', 'preparing_mp4', 'sending', 'sent', 'published', 'rejected', 'unpublished', 'failed'] as const
+export type HandoffStatus = (typeof HANDOFF_STATUSES)[number]
+
+export const eyeTvHandoffs = mysqlTable(
+  'eyetv_handoffs',
+  {
+    id: id(),
+    reportId: ref('report_id')
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    mediaId: ref('media_id')
+      .notNull()
+      .references(() => reportMedia.id, { onDelete: 'cascade' }),
+    status: mysqlEnum('status', HANDOFF_STATUSES).notNull().default('waiting_video'),
+    attempts: int('attempts').notNull().default(0),
+    nextAttemptAt: ts('next_attempt_at').notNull().$defaultFn(now),
+    lastError: varchar('last_error', { length: 500 }),
+    // Eye TV's own id for the video, and its public page once an Eye TV editor publishes it.
+    eyeTvVideoId: varchar('eyetv_video_id', { length: 64 }),
+    eyeTvUrl: varchar('eyetv_url', { length: 500 }),
+    // When the latest decision from Eye TV happened (callbacks can arrive out of order).
+    decidedAt: ts('decided_at'),
+    requestedById: ref('requested_by_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    requestedByName: varchar('requested_by_name', { length: 120 }).notNull(),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex('eyetv_handoffs_report_uq').on(t.reportId), index('eyetv_handoffs_due_idx').on(t.status, t.nextAttemptAt)],
+)
+
+export type EyeTvHandoff = typeof eyeTvHandoffs.$inferSelect

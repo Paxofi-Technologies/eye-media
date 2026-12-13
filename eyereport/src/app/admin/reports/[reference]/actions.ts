@@ -8,6 +8,7 @@ import { statusMail } from '@/lib/citizen-mail'
 import { sendMail } from '@/lib/mail'
 import { explainMailError } from '@/lib/mail-transport'
 import { findCouncil } from '@/lib/councils'
+import { queueHandoff } from '@/lib/eyetv-handoff'
 import { checkModeration, isModerationAction, RULES } from '@/lib/moderation'
 import { can } from '@/lib/rbac'
 import { authorize, NotAllowed } from '@/lib/staff-auth'
@@ -87,6 +88,15 @@ export async function moderate(formData: FormData) {
   })
   if (!changed) back(reference, 'changed')
 
+  // A published report with a video goes to the Eye TV editors (D47). Never blocks the moderator.
+  if (action === 'publish') {
+    try {
+      await queueHandoff(report.r.id, me)
+    } catch (e) {
+      console.error('[eyetv] could not queue hand-off', e instanceof Error ? e.message : e)
+    }
+  }
+
   if (rule.notify) {
     try {
       await sendMail(statusMail(report.email, report.name, reference, report.r.title, check.to, toReporter))
@@ -141,4 +151,24 @@ export async function setCouncil(formData: FormData) {
   await db.update(schema.reports).set({ council: council!.slug, updatedAt: new Date() }).where(eq(schema.reports.id, report.id))
   await recordAudit(me, 'report.council_set', { type: 'report', id: report.id, label: `${reference} ${report.title}` }, `${council!.name}, ${report.state}`)
   back(reference, 'council_set')
+}
+
+/** Sends a published report's video to Eye TV: for reports published before the hand-off existed, or to try again. */
+export async function sendToEyeTv(formData: FormData) {
+  const reference = text(formData.get('reference'), 12)
+  if (!REF.test(reference)) redirect('/admin')
+  let me
+  try {
+    me = await authorize('report.publish')
+  } catch (e) {
+    if (e instanceof NotAllowed) back(reference, 'forbidden')
+    throw e
+  }
+  const [report] = await db.select({ id: schema.reports.id, title: schema.reports.title }).from(schema.reports).where(eq(schema.reports.reference, reference)).limit(1)
+  if (!report) redirect('/admin')
+  const result = await queueHandoff(report.id, me)
+  if (result === 'queued' || result === 'requeued') {
+    await recordAudit(me, 'report.eyetv_sent', { type: 'report', id: report.id, label: `${reference} ${report.title}` }, result === 'requeued' ? 'Sent again' : null)
+  }
+  back(reference, `eyetv_${result}`)
 }

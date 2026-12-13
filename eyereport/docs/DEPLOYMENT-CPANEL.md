@@ -24,7 +24,7 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
    | `SMTP_USER` | `no-reply@eyemedia.ng` |
    | `SMTP_PASS` | the mailbox password |
    | `MAIL_FROM` | `EyeReport` (the sender name; emails come from the `SMTP_USER` address. cPanel deletes anything typed in `< >`) |
-   | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link) |
+   | `EYE_TV_URL` | `https://webtv.eyemedia.ng` (footer link, and where videos are sent to Eye TV, step 11) |
    | `STORAGE_DIR` | where report photos are kept, e.g. `/home/CPANELUSER/eyereport-storage` (see step 6) |
    | `NODE_OPTIONS` | `--v8-pool-size=2` (keeps Node.js within the hosting account's thread limit, D46) |
    | `TRUSTED_IP_HEADER` | `cf-connecting-ip`, **only if** the Cloudflare record for reports.eyemedia.ng is proxied (orange cloud) |
@@ -142,6 +142,28 @@ EyeReport is a separate Node.js app with its own database. Set it up once, then 
     If Cloudflare is ever unreachable, the forms keep working (the rate limits still apply) and the app log says so.
     Never add `TURNSTILE_VERIFY_URL` or `TURNSTILE_SCRIPT_URL`: they are for tests only.
 
+11. **Send report videos to Eye TV (D47).** Once set up, the video of every report published on EyeReport goes to the
+    Eye TV editors' queue, with the report's title, description, public place (area, council, state) and category.
+    Never the reporter's name, phone, email, street address or phone position. Eye TV's editors decide whether to use it.
+    1. Make a new secret: 64 letters and numbers. Use a password manager, or in cPanel *Terminal*:
+       `openssl rand -hex 32`. Use **one secret for staging and another for production**.
+    2. On **EyeReport** (Setup Node.js App → Environment variables): add `EYE_REPORT_WEBHOOK_SECRET` = that secret.
+       Check `EYE_TV_URL` is the Eye TV site, e.g. `https://webtv.eyemedia.ng`. **Save**, **Restart**.
+    3. On **Eye TV** (its own Node.js app): add `EYE_REPORT_WEBHOOK_SECRET` = **the same secret**, and
+       `EYE_REPORT_CALLBACK_URL` set to this address, then **Save**, **Restart**:
+
+       ```
+       https://reports.eyemedia.ng/api/integrations/eye-tv
+       ```
+    4. On EyeReport, *Run JS script* → **eyereport:check-setup**. *Eye TV (live test)* should say
+       *Eye TV at https://webtv.eyemedia.ng accepted the signature*. The test creates nothing on Eye TV.
+    5. Publish a report that has a video. On its staff page the **Eye TV** box shows the progress: *Mux is making an
+       MP4 copy*, then *With the Eye TV editors*. When Eye TV publishes it, the box says *Live on Eye TV*, and the
+       public page and the reporter's page get a *Watch on Eye TV* link.
+    Reports published before this step have a **Send to Eye TV** button in the same box; a hand-off that failed has
+    **Send again**. Mux only makes an MP4 copy of videos that are sent to Eye TV, so storage costs stay small.
+    Never add `EYETV_JOB_INTERVAL_MS`: it is for tests only.
+
 ## Each release
 1. **File Manager** → the `eyereport` folder → upload `eyereport-release.zip` → **Extract** (overwrite).
 2. **Setup Node.js App** → EyeReport → **Restart**. Database changes are applied automatically on start.
@@ -191,6 +213,8 @@ across) or take a project down with a reason.
 | *eyereport:migrate* says “DATABASE_URL is not set” | The variable was not saved or was skipped | Add it again under Environment variables, **Save**, restart. |
 | “Photo upload is not available yet” on the report form | Neither R2 nor `STORAGE_DIR` is set up | Set up R2 (step 9), or create the folder (step 6) and set `STORAGE_DIR`; restart. |
 | “The security check did not pass” or “Please wait for the security check” on sign-in | Turnstile could not run (an ad-blocker, or the hostname is not on the widget) | Try another browser; in Cloudflare → Turnstile → EyeReport, check the hostname is `reports.eyemedia.ng`. Run eyereport:check-setup. |
+| The Eye TV box on a report says *Not sent* | The reason is shown under *Why* | *Eye TV did not accept the signature*: the secret differs between the two sites (step 11), fix it and press **Send again**. *Eye TV refused it*: tell the Eye TV team the reason shown. *The video could not be used*: nothing to send. |
+| The Eye TV box stays on *With the Eye TV editors* | Eye TV's editors have not decided yet, or Eye TV cannot reach EyeReport | Check `EYE_REPORT_CALLBACK_URL` on Eye TV is `https://reports.eyemedia.ng/api/integrations/eye-tv` and the secret is the same on both. Eye TV keeps retrying for 6 hours. |
 | “The photo could not be saved just now” | R2 refused or did not answer | Run eyereport:check-setup: the *R2 (live test)* line says what is wrong (key, bucket or account ID). |
 | An older photo is missing after moving to R2 | `STORAGE_DIR` was removed before eyereport:move-photos-to-r2 copied it | Put `STORAGE_DIR` back, restart, run eyereport:move-photos-to-r2 again. |
 | Photos fail to upload | The folder is missing or not writable | Check the path in `STORAGE_DIR` exists; its permissions should be 700. |

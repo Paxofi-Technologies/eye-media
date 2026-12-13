@@ -111,6 +111,17 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
     if (q && !['basic', 'plus', 'premium'].includes(q)) line('MUX_VIDEO_QUALITY', 'error', 'Use basic (the default), plus or premium.')
   }
   if (env.MUX_API_BASE?.trim()) line('MUX_API_BASE', 'error', 'For tests only. Delete it on cPanel.')
+  // Eye TV hand-off (D47): optional. The secret turns it on; it must be the same as EYE_REPORT_WEBHOOK_SECRET on Eye TV.
+  const eyeSecret = env.EYE_REPORT_WEBHOOK_SECRET?.trim()
+  const eyeTv = env.EYE_TV_URL?.trim()
+  const callback = `${(site || 'https://reports.eyemedia.ng').replace(/\/+$/, '')}/api/integrations/eye-tv`
+  if (eyeTv && !/^https:\/\/[a-z0-9.-]+\/?$/i.test(eyeTv)) line('EYE_TV_URL', 'error', 'Should be the Eye TV site address only, e.g. https://webtv.eyemedia.ng')
+  if (!eyeSecret) line('EYE_REPORT_WEBHOOK_SECRET', 'warn', 'Not set: videos of published reports are not sent to Eye TV.')
+  else if (!/^[A-Za-z0-9]+$/.test(eyeSecret)) line('EYE_REPORT_WEBHOOK_SECRET', 'error', 'Use letters and numbers only (a 64-character hex secret), the same value as on Eye TV.')
+  else if (eyeSecret.length < 40) line('EYE_REPORT_WEBHOOK_SECRET', 'error', 'Too short: Eye TV needs at least 40 characters. Use a 64-character secret, the same on both sites.')
+  else if (!muxApi || !muxSigning) line('EYE_REPORT_WEBHOOK_SECRET', 'warn', 'Set, but Mux is not: nothing is sent until video upload is on.')
+  else line('EYE_REPORT_WEBHOOK_SECRET', 'ok', `Set. On Eye TV, set EYE_REPORT_CALLBACK_URL to ${callback}`)
+  if (env.EYETV_JOB_INTERVAL_MS?.trim()) line('EYETV_JOB_INTERVAL_MS', 'error', 'For tests only. Delete it on cPanel.')
   // Thread cap (D46): shared hosting limits threads per account; Node starts one helper thread per CPU core otherwise.
   const nodeOptions = env.NODE_OPTIONS?.trim() ?? ''
   const pool = /--v8-pool-size=(\d+)/.exec(nodeOptions)

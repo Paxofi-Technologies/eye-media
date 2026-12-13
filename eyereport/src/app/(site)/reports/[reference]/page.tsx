@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { videosFor } from '@/lib/videos'
+import { eyeTvLinkFor } from '@/lib/eyetv-handoff'
 import { isPreciseLocation } from '@/lib/location'
 import { placeOf } from '@/components/FeedList'
 import { PUBLIC_STATUSES } from '@/lib/moderation'
@@ -22,6 +23,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const report = await myReport(me.id, reference)
   if (!report) notFound()
   const videos = (await videosFor({ reportIds: [report.id] })).get(report.id) ?? []
+  const eyeTv = PUBLIC_STATUSES.includes(report.status) && videos.length ? await eyeTvLinkFor(report.id) : null
   const { sent, reply } = await searchParams
   const messages = await citizenMessages(report.id)
   const REPLY: Record<string, [string, string]> = {
@@ -145,6 +147,14 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       {videos.map((v) => (
         <VideoPlayer key={v.id} video={v} title={report.title} />
       ))}
+      {eyeTv && (
+        <div className="alert alert-success" data-testid="eyetv-link" style={{ marginTop: 16 }}>
+          Your video is on Eye TV.{' '}
+          <a href={eyeTv} target="_blank" rel="noopener">
+            Watch it on Eye TV ↗
+          </a>
+        </div>
+      )}
     </div>
   )
 }
