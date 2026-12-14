@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { r2Config, r2Delete, r2Get, r2Put } from '../src/lib/r2'
 import { checkSetup } from '../src/lib/setup-check'
 import { checkTurnstileSecret, turnstileEnabled } from '../src/lib/turnstile'
+import { checkEyeTvSecret } from '../src/lib/eyetv'
 import { databaseUrlProblem } from './migrate'
 
 /**
@@ -46,6 +47,10 @@ async function main() {
   if (turnstileEnabled()) {
     const t = await checkTurnstileSecret()
     lines.push({ name: 'Turnstile (live test)', level: t.ok ? 'ok' : 'error', note: t.note })
+  }
+  if (lines.find((l) => l.name === 'EYE_REPORT_WEBHOOK_SECRET')?.level === 'ok') {
+    const t = await checkEyeTvSecret()
+    lines.push({ name: 'Eye TV (live test)', level: t.ok ? 'ok' : 'error', note: t.note })
   }
   const tag = { ok: 'OK   ', warn: 'CHECK', error: 'WRONG' } as const
   for (const l of lines) console.log(`${tag[l.level]}  ${l.name.padEnd(20)} ${l.note}`)

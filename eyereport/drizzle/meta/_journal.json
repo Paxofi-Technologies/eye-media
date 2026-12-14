@@ -71,6 +71,13 @@
       "when": 1796696513528,
       "tag": "0009_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797156393164,
+      "tag": "0010_eyetv-handoffs",
+      "breakpoints": true
     }
   ]
 }

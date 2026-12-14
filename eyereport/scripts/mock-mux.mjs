@@ -1,7 +1,8 @@
 /**
  * A small in-memory stand-in for Mux, used only by the EyeReport end-to-end check, so the tests need
  * neither real credentials nor the network. It implements the calls EyeReport makes, accepts the browser's
- * chunked upload, and sends a correctly signed "video.asset.ready" webhook a moment after an upload ends.
+ * chunked upload, and sends a correctly signed "video.asset.ready" webhook a moment after an upload ends. It also makes
+ * the MP4 copies ("static renditions") that the Eye TV hand-off asks for.
  */
 import { createHmac, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -12,6 +13,7 @@ export function startMockMux({ port, appUrl, tokenId, tokenSecret, webhookSecret
   const uploads = new Map()
   const assets = new Map()
   const webhooks = []
+  const renditionRequests = []
   const self = `http://localhost:${port}`
 
   async function sendWebhook(type, data) {
@@ -74,7 +76,7 @@ export function startMockMux({ port, appUrl, tokenId, tokenSecret, webhookSecret
     }
 
     // Test controls.
-    if (path === '/__mock/state') return send(res, 200, { uploads: [...uploads.values()], assets: [...assets.values()], webhooks })
+    if (path === '/__mock/state') return send(res, 200, { uploads: [...uploads.values()], assets: [...assets.values()], webhooks, renditionRequests })
     if (path === '/__mock/next-duration' && m === 'POST') {
       nextDuration = Number(url.searchParams.get('s'))
       return send(res, 200, {})
@@ -104,6 +106,21 @@ export function startMockMux({ port, appUrl, tokenId, tokenSecret, webhookSecret
         return data({})
       }
       return data({ id: up.id, url: up.url, status: up.status, asset_id: up.asset_id })
+    }
+    // MP4 copies for Eye TV (D47): asked for one asset at a time, ready a moment later.
+    match = path.match(/^\/video\/v1\/assets\/([0-9a-f]+)\/static-renditions$/)
+    if (match && m === 'POST') {
+      const a = assets.get(match[1])
+      if (!a) return notFound()
+      if (body.resolution !== 'highest') return send(res, 400, { error: { type: 'invalid_parameters', messages: ['resolution is invalid'] } })
+      a.static_renditions ??= { files: [] }
+      if (a.static_renditions.files.some((f) => f.resolution === 'highest'))
+        return send(res, 400, { error: { type: 'invalid_parameters', messages: ['Static rendition already exists'] } })
+      const file = { id: id(), type: 'standard', status: 'preparing', resolution: 'highest', name: 'highest.mp4', ext: 'mp4' }
+      a.static_renditions.files.push(file)
+      renditionRequests.push(a.id)
+      setTimeout(() => (file.status = 'ready'), 700)
+      return data(file, 201)
     }
     match = path.match(/^\/video\/v1\/assets\/([0-9a-f]+)$/)
     if (match) {

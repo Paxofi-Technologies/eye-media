@@ -18,6 +18,8 @@ const good = {
   MUX_SIGNING_KEY_ID: 'kid',
   MUX_SIGNING_KEY_PRIVATE: 'LS0tLS1CRUdJTg==',
   MUX_WEBHOOK_SECRET: 'whs',
+  EYE_REPORT_WEBHOOK_SECRET: 'e'.repeat(64),
+  EYE_TV_URL: 'https://webtv.eyemedia.ng',
   SMTP_HOST: 'localhost',
   SMTP_TLS_SERVERNAME: 'das132.example.cloud',
   SMTP_PORT: '465',
@@ -76,6 +78,16 @@ describe('checkSetup', () => {
     expect(level({ ...good, MUX_VIDEO_QUALITY: 'best' }, 'MUX_VIDEO_QUALITY')?.level).toBe('error')
     expect(level({ ...good, MUX_API_BASE: 'http://localhost:1' }, 'MUX_API_BASE')?.level).toBe('error')
     expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('LS0tLS1CRUdJTg==')
+  })
+  it('checks the Eye TV hand-off settings', () => {
+    expect(level({ ...good, EYE_REPORT_WEBHOOK_SECRET: undefined }, 'EYE_REPORT_WEBHOOK_SECRET')?.level).toBe('warn')
+    expect(level({ ...good, EYE_REPORT_WEBHOOK_SECRET: 'abc123' }, 'EYE_REPORT_WEBHOOK_SECRET')?.level).toBe('error')
+    expect(level({ ...good, EYE_REPORT_WEBHOOK_SECRET: 'e'.repeat(50) + ' £' }, 'EYE_REPORT_WEBHOOK_SECRET')?.level).toBe('error')
+    expect(level({ ...good, MUX_TOKEN_ID: undefined }, 'EYE_REPORT_WEBHOOK_SECRET')?.level).toBe('warn')
+    expect(level(good, 'EYE_REPORT_WEBHOOK_SECRET')?.note).toContain('https://reports.eyemedia.ng/api/integrations/eye-tv')
+    expect(level({ ...good, EYE_TV_URL: 'https://webtv.eyemedia.ng/tv' }, 'EYE_TV_URL')?.level).toBe('error')
+    expect(level({ ...good, EYETV_JOB_INTERVAL_MS: '1000' }, 'EYETV_JOB_INTERVAL_MS')?.level).toBe('error')
+    expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('e'.repeat(64))
   })
   it('checks the R2 photo settings', () => {
     const none = { ...good, R2_ACCOUNT_ID: undefined, R2_ACCESS_KEY_ID: undefined, R2_SECRET_ACCESS_KEY: undefined, R2_BUCKET: undefined }

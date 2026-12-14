@@ -11,6 +11,7 @@ import { chromium } from 'playwright'
 import { startMockMux } from './mock-mux.mjs'
 import { startMockR2 } from './mock-r2.mjs'
 import { startMockTurnstile } from './mock-turnstile.mjs'
+import { startMockEyeTv } from './mock-eyetv.mjs'
 
 const PORT = Number(process.env.E2E_APP_PORT ?? 3100)
 const BASE = `http://localhost:${PORT}`
@@ -40,13 +41,22 @@ const r2Env = { R2_ENDPOINT: r2.url, R2_ACCESS_KEY_ID: 'r2-test-id', R2_SECRET_A
 const turnstile = await startMockTurnstile({ secret: 'ts-secret' })
 const turnstileEnv = { TURNSTILE_SITE_KEY: 'ts-site', TURNSTILE_SECRET_KEY: 'ts-secret', TURNSTILE_VERIFY_URL: turnstile.verifyUrl, TURNSTILE_SCRIPT_URL: turnstile.scriptUrl }
 /** Waits for the (instant, invisible) Turnstile answer, as a person's browser would have by the time they press the button. */
+// Eye TV stand-in (D47): checks the signature and the strict contract, and sends decisions back.
+const EYETV_PORT = PORT + 5
+const eyeTvEnv = { EYE_REPORT_WEBHOOK_SECRET: 'f'.repeat(64), EYE_TV_URL: `http://localhost:${EYETV_PORT}`, EYETV_JOB_INTERVAL_MS: '1000' }
+const eyeTv = await startMockEyeTv({ port: EYETV_PORT, secret: eyeTvEnv.EYE_REPORT_WEBHOOK_SECRET, callbackUrl: `${BASE}/api/integrations/eye-tv` })
+const waitFor = async (fn, ms = 20_000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 300))) if (await fn()) return true
+  return false
+}
+
 const human = (p) => p.waitForFunction(() => !!document.querySelector('[data-testid=turnstile] input[name="cf-turnstile-response"]')?.value)
 
 // Started in its own process group so the whole server stops at the end (npx alone would leave it running).
 const app = spawn('npx', ['next', 'start', '-p', String(PORT)], {
   detached: true,
   stdio: ['ignore', 'inherit', 'inherit'],
-  env: { ...process.env, ...muxEnv, ...r2Env, ...turnstileEnv, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
+  env: { ...process.env, ...muxEnv, ...r2Env, ...turnstileEnv, ...eyeTvEnv, SITE_URL: BASE, MAIL_OUTBOX_DIR: OUTBOX, SMTP_HOST: '', MAIL_FROM: '' },
 })
 
 let failed = 0
@@ -452,6 +462,7 @@ try {
   // The editor publishes; the reporter sees it and is emailed.
   await staff.goto(`${BASE}/admin/reports/${reference}`)
   check('staff see the local government', (await staff.textContent('[data-testid=staff-council]')).includes('Surulere LGA, Lagos'))
+  eyeTv.queue.push(422) // Eye TV refuses the first hand-off, to test "Send again" below
   await staff.click('button[data-action=publish]')
   await staff.waitForURL(/msg=done/)
   check('an admin can publish', (await staff.textContent('[data-testid=status]')).trim() === 'Published')
@@ -469,6 +480,53 @@ try {
   check('the public page hides the reporter and the street address', !pubText.includes(email) && !pubText.includes('Ward 4 primary school') && pubText.includes('EyeReport citizen'))
   check('photos of a published report are public', (await visitor.request.get(photoUrl)).status() === 200)
   check('the video of a published report is public', !!(await visitor.$('[data-testid=video-player]')))
+
+  // Eye TV hand-off (D47): publishing sends the video to the Eye TV editors, with only the agreed public fields.
+  const eyeTvStatus = async () => {
+    await staff.goto(`${BASE}/admin/reports/${reference}`)
+    return staff.getAttribute('[data-testid=eyetv-status]', 'data-status').catch(() => null)
+  }
+  const refused = await waitFor(async () => (await eyeTvStatus()) === 'failed')
+  check('a refused hand-off stops and shows staff why', refused && (await staff.textContent('[data-testid=eyetv-error]')).includes('could not use the video link'))
+  await staff.click('button[data-action=eyetv]')
+  await staff.waitForURL(/msg=eyetv_requeued/)
+  const handedOver = await waitFor(() => eyeTv.received.some((r) => r.accepted))
+  const sent = eyeTv.received.find((r) => r.accepted)
+  check('publishing sends the video to Eye TV, signed', handedOver && sent.signed)
+  check('Eye TV gets only the agreed fields', !!sent && JSON.stringify(Object.keys(sent.body).sort()) === JSON.stringify(['category', 'description', 'externalId', 'location', 'title', 'videoUrl']))
+  check('the hand-off uses the reference, public place and mapped category', sent?.body.externalId === reference && sent.body.location === 'Ojuelegba, Surulere, Lagos' && sent.body.category === 'environment-sanitation' && sent.body.title === 'Blocked drain flooding the street')
+  check('nothing about the reporter or the street address goes to Eye TV', !!sent && !sent.raw.includes(email) && !sent.raw.includes('Ward 4') && !sent.raw.includes(phoneLocal) && !sent.raw.includes('Bode Thomas'))
+  const mstate = await muxState()
+  const handAsset = mstate.assets.find((a) => sent?.body.videoUrl.includes(`/${a.playback_ids[0].id}/`))
+  const urlToken = sent ? JSON.parse(Buffer.from(new URL(sent.body.videoUrl).searchParams.get('token').split('.')[1], 'base64url')) : {}
+  check('the video link is a signed MP4 that expires', !!handAsset && /^https:\/\/stream\.mux\.com\/[0-9a-f]+\/highest\.mp4\?token=/.test(sent.body.videoUrl) && urlToken.aud === 'v' && urlToken.exp - Date.now() / 1000 <= 12 * 3600 + 60)
+  check('Mux makes an MP4 copy of that one video only', mstate.renditionRequests.length === 1 && mstate.renditionRequests[0] === handAsset?.id)
+  await staff.goto(`${BASE}/admin/reports/${reference}`)
+  check('staff see it is with the Eye TV editors', (await staff.getAttribute('[data-testid=eyetv-status]', 'data-status')) === 'sent' && !(await staff.$('button[data-action=eyetv]')))
+  check('Eye TV decisions need a valid signature', (await eyeTv.callback('video.published', reference, { badSignature: true })) === 401)
+  const liveUrl = `https://localhost:${EYETV_PORT}/tv/blocked-drain-ab12c`
+  const t0 = Date.now()
+  check('Eye TV can say the video is live', (await eyeTv.callback('video.published', reference, { eyeTvUrl: liveUrl, occurredAt: new Date(t0).toISOString() })) === 204)
+  check('a late, older decision is ignored', (await eyeTv.callback('video.rejected', reference, { occurredAt: new Date(t0 - 60_000).toISOString() })) === 204)
+  check('unknown events are acknowledged', (await eyeTv.callback('video.approved', reference, { occurredAt: new Date(t0 - 30_000).toISOString() })) === 204)
+  await visitor.goto(`${BASE}/r/${reference}`)
+  check('the public page links to the video on Eye TV', (await visitor.getAttribute('[data-testid=eyetv-link] a', 'href')) === liveUrl)
+  await page.goto(`${BASE}/reports/${reference}`)
+  check('the reporter is told their video is on Eye TV', (await page.getAttribute('[data-testid=eyetv-link] a', 'href')) === liveUrl)
+  await staff.goto(`${BASE}/admin/reports/${reference}`)
+  check('staff see it is live on Eye TV', (await staff.getAttribute('[data-testid=eyetv-status]', 'data-status')) === 'published')
+  await eyeTv.callback('video.published', reference, { eyeTvUrl: 'https://evil.example/tv/x', occurredAt: new Date(t0 + 1000).toISOString() })
+  await visitor.goto(`${BASE}/r/${reference}`)
+  check('a link to another site is never shown', !(await visitor.$('[data-testid=eyetv-link]')))
+  await eyeTv.callback('video.unpublished', reference, { occurredAt: new Date(t0 + 2000).toISOString() })
+  await visitor.goto(`${BASE}/r/${reference}`)
+  check('the Eye TV link goes when Eye TV takes the video down', !(await visitor.$('[data-testid=eyetv-link]')))
+  check('only one hand-off is sent for a report', eyeTv.received.filter((r) => r.accepted).length === 1)
+  const setupRun = (env) => new Promise((resolve) => execFile('npx', ['tsx', 'scripts/check-setup.ts'], { env: { ...process.env, ...muxEnv, ...env } }, (_e, stdout) => resolve(stdout)))
+  const goodSetup = await setupRun({ EYE_REPORT_WEBHOOK_SECRET: eyeTvEnv.EYE_REPORT_WEBHOOK_SECRET, EYE_TV_URL: eyeTvEnv.EYE_TV_URL })
+  const badSetup = await setupRun({ EYE_REPORT_WEBHOOK_SECRET: 'e'.repeat(64), EYE_TV_URL: eyeTvEnv.EYE_TV_URL })
+  check('the setup check tests the Eye TV secret live', /OK +Eye TV \(live test\) +Eye TV at/.test(goodSetup) && /WRONG +Eye TV \(live test\) +Eye TV refused the signature/.test(badSetup))
+  check('the live test creates no video on Eye TV', eyeTv.byExternal.size === 1)
   await visitor.goto(`${BASE}/feed?state=lagos`)
   check('the feed lists it', !!(await visitor.$(`[data-testid=feed] a[href="/r/${reference}"]`)))
   await visitor.goto(`${BASE}/councils/lagos/surulere`)
@@ -764,6 +822,7 @@ try {
   mux.close()
   void r2.close()
   void turnstile.close()
+  eyeTv.close()
   rmSync(OUTBOX, { recursive: true, force: true })
 }
 

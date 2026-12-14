@@ -15,6 +15,8 @@ export type AuditAction =
   | 'report.council_set'
   | 'report.contact_viewed'
   | 'report.reporter_replied'
+  | 'report.eyetv_sent'
+  | 'report.eyetv_decision'
   | 'settings.changed'
   | 'rating.comment_approved'
   | 'rating.comment_rejected'
@@ -44,6 +46,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   'report.council_set': 'Set the local government',
   'report.contact_viewed': "Viewed the reporter's contact details",
   'report.reporter_replied': 'Reporter replied with more details',
+  'report.eyetv_sent': 'Sent the video to Eye TV',
+  'report.eyetv_decision': 'Eye TV editor decided',
   'report.start_review': 'Started review',
   'report.request_info': 'Asked the reporter for more details',
   'report.approve': 'Approved',
