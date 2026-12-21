@@ -78,7 +78,7 @@ $v1 = hash_hmac('sha256', $t . '.' . $body, getenv('EYE_REPORT_WEBHOOK_SECRET'))
 5. Eye TV tells EyeReport about the decision (section 5).
 
 ## 5. Eye TV → EyeReport: decision callback
-When an Eye TV editor **publishes**, **rejects** or later **unpublishes** a video that came from EyeReport, Eye TV calls EyeReport.
+When an Eye TV editor **publishes**, **approves for the channel only**, **rejects** or later **unpublishes** a video that came from EyeReport, Eye TV calls EyeReport.
 EyeReport provides a URL for this (`EYE_REPORT_CALLBACK_URL`) and verifies the signature, exactly like the other direction but with the header **`X-EyeTV-Signature`** (same secret, same `t=…,v1=…` format, HMAC of `<t>.<raw body>`).
 
 ```json
@@ -86,7 +86,17 @@ EyeReport provides a URL for this (`EYE_REPORT_CALLBACK_URL`) and verifies the s
   "eyeTvUrl": "https://webtv.eyemedia.ng/tv/pothole-on-ojota-flyover-ab12c",
   "occurredAt": "2026-10-19T17:02:11.000Z" }
 ```
-- `event` is `video.published`, `video.rejected` or `video.unpublished`. `eyeTvUrl` is only set for `video.published`.
+- `event` is one of:
+
+  | Event | Meaning |
+  |---|---|
+  | `video.published` | Live on the Eye TV website (and may be shown on the channel). `eyeTvUrl` links to it. |
+  | `video.approved` | Cleared for the Eye TV channel (broadcast) only: **not** on the public website, so there is no page to link to. A later `video.published` can follow. |
+  | `video.rejected` | Not used. |
+  | `video.unpublished` | Taken down from the website after being published. |
+
+- `eyeTvUrl` is set only for `video.published`; for every other event it is `null`.
+- Treat an event you do not recognise as information only: answer `2xx` and ignore it, so new events can be added later without breaking EyeReport. (EyeReport today shows nothing for `video.approved`.)
 - `externalId` is the id EyeReport used in the hand-over. Use `occurredAt` to order events if several arrive for one report.
 - **Rejection reasons are internal and are never sent.** EyeReport should show the citizen a neutral status.
 - Answer with any `2xx` status to confirm. Anything else (or no answer within 10 seconds) is retried automatically: after 1, 2, 4, 8 … minutes up to 6 hours, 12 attempts in all. Make your receiver safe to call twice with the same event.
