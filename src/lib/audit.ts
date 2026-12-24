@@ -35,6 +35,9 @@ export type AuditAction =
   | 'live.key_reset'
   | 'live.simulcast_added'
   | 'live.simulcast_removed'
+  | 'graphics.shown'
+  | 'graphics.hidden'
+  | 'graphics.settings'
   | 'schedule.created'
   | 'schedule.deleted'
   | 'user.created'
@@ -74,6 +77,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   'live.key_reset': 'Reset stream key',
   'live.simulcast_added': 'Added simulcast destination',
   'live.simulcast_removed': 'Removed simulcast destination',
+  'graphics.shown': 'Put a lower third on air',
+  'graphics.hidden': 'Took a lower third off air',
+  'graphics.settings': 'Changed the on-screen logo',
   'schedule.created': 'Added schedule slot',
   'schedule.deleted': 'Removed schedule slot',
   'user.created': 'Created staff user',

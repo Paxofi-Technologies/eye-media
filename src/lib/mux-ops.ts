@@ -1,4 +1,5 @@
 import 'server-only'
+import { burnedLogo, clearGraphics } from './on-air-server'
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
@@ -78,13 +79,15 @@ export async function createStreamForEvent(eventId: string): Promise<{ ok: true 
   if (!event) return { ok: false, message: 'This event no longer exists.' }
   if (event.muxLiveStreamId) return { ok: true }
   try {
-    const stream = await createLiveStream(eventId)
+    const logo = await burnedLogo()
+    const stream = await createLiveStream(eventId, logo)
     await db
       .update(schema.liveEvents)
       .set({
         provider: 'mux',
         muxLiveStreamId: stream.id,
         muxPrivatePlaybackId: policyId(stream.playback_ids, 'signed'),
+        logoBurned: Boolean(logo),
         updatedAt: new Date(),
       })
       .where(eq(schema.liveEvents.id, eventId))
@@ -135,7 +138,8 @@ export async function transitionEvent(
     return { ok: true, changed: true }
   }
 
-  // Everything else takes the event off air.
+  // Everything else takes the event off air. Its lower third goes too, so it cannot return if the event resumes.
+  await clearGraphics(eventId)
   let warning: string | undefined
   let remainingPublicId = event.muxPublicPlaybackId
   if (isMux && event.muxPublicPlaybackId) {

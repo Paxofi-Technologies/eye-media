@@ -148,13 +148,37 @@ export const removeAssetPlaybackId = (assetId: string, playbackId: string) =>
 /* Live streams                                                         */
 /* ------------------------------------------------------------------ */
 
-export function createLiveStream(passthrough: string) {
+/** The Eye TV logo, stamped into the picture by Mux (it fetches the image when each broadcast starts). */
+export type LogoOverlay = { url: string; corner: 'tl' | 'tr' | 'br'; widthPercent: number; opacity: number }
+
+export function createLiveStream(passthrough: string, logo: LogoOverlay | null = null) {
   const quality = process.env.MUX_VIDEO_QUALITY?.trim()
   const reconnect = Number(process.env.MUX_RECONNECT_WINDOW)
   return muxRequest<MuxLiveStream>('POST', '/video/v1/live-streams', {
     // Private until the event is taken live; the recording is private until a replay is published.
     playback_policy: ['signed'],
-    new_asset_settings: { playback_policy: ['signed'], ...(quality ? { video_quality: quality } : {}) },
+    new_asset_settings: {
+      playback_policy: ['signed'],
+      ...(quality ? { video_quality: quality } : {}),
+      ...(logo
+        ? {
+            inputs: [
+              {
+                url: logo.url,
+                overlay_settings: {
+                  vertical_align: logo.corner === 'br' ? 'bottom' : 'top',
+                  // Pixels are measured on a 1920x1080 frame, so both margins look the same.
+                  vertical_margin: '86px',
+                  horizontal_align: logo.corner === 'tl' ? 'left' : 'right',
+                  horizontal_margin: '86px',
+                  width: `${logo.widthPercent}%`,
+                  opacity: `${logo.opacity}%`,
+                },
+              },
+            ],
+          }
+        : {}),
+    },
     passthrough,
     ...(Number.isFinite(reconnect) && reconnect > 0 ? { reconnect_window: reconnect } : {}),
   })

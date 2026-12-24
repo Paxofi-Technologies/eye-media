@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { LiveEventActions } from '@/components/admin/LiveEventActions'
+import { OnAirPanel } from '@/components/admin/OnAirPanel'
 import { LiveEventForm } from '@/components/admin/LiveForms'
 import { StreamPanel } from '@/components/admin/StreamPanel'
 import { Restricted } from '@/components/admin/Restricted'
@@ -11,6 +12,8 @@ import { getLiveEventForStaff } from '@/lib/admin'
 import { playbackForEvent } from '@/lib/playback-server'
 import { requireStaff } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
+import { getChannel } from '@/lib/channel'
+import { listGraphics, logoOf } from '@/lib/on-air-server'
 import { can } from '@/lib/rbac'
 import { getCategories, getScheduleCities } from '@/lib/tv'
 
@@ -31,6 +34,11 @@ export default async function LiveEventAdminPage({
   if (!z.uuid().safeParse(id).success) notFound()
   const [event, categories, cities, sp] = await Promise.all([getLiveEventForStaff(id), getCategories(), getScheduleCities(), searchParams])
   if (!event) notFound()
+  const [graphics, channel] = await Promise.all([listGraphics(event.id), getChannel()])
+  const finished = event.status === 'ended' || event.status === 'cancelled'
+  const panel = !finished && (
+    <OnAirPanel scope={event.id} city={event.city} isEvent live={event.status === 'live'} graphics={graphics} logo={event.logoBurned ? null : logoOf(channel)} />
+  )
 
   return (
     <>
@@ -51,11 +59,15 @@ export default async function LiveEventAdminPage({
       {sp.created && <div className="alert alert-success" role="status">Event scheduled. Point your encoder at the stream settings below, then press Go live when the broadcast starts.</div>}
       {sp.error && <div className="alert alert-error" role="alert">{sp.error.slice(0, 200)}</div>}
       <div className="two-col">
-        <LiveEventForm initial={event} categories={categories} cities={cities} />
+        <div>
+          {event.status === 'live' && panel}
+          <LiveEventForm initial={event} categories={categories} cities={cities} />
+          {event.status !== 'live' && panel}
+        </div>
         <div>
           <div className="form-panel">
             <h2>Broadcast</h2>
-            <Player source={playbackForEvent(event, { preview: true })} title={event.title} live={event.status === 'live'} />
+            <Player source={playbackForEvent(event, { preview: true })} title={event.title} live={event.status === 'live'} onAir={event.status === 'live' ? { eventId: event.id } : undefined} />
             <div style={{ marginTop: 14 }}>
               <LiveEventActions event={event} canMakeReplay={can(user.role, 'video.edit')} back="detail" />
             </div>

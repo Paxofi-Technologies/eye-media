@@ -7,6 +7,7 @@ import type { MuxPlayerCSSProperties } from '@mux/mux-player-react'
 import { clockSkewMs, positionSeconds, type PublicNow } from '@/lib/channel-payload'
 import { formatClock } from '@/lib/format'
 import { BEAT_INTERVAL_MS } from '@/lib/viewing'
+import { OnAirStage } from './OnAirStage'
 import { ChannelIdent } from './ChannelIdent'
 import { PlayIcon } from './PlayIcon'
 
@@ -54,6 +55,7 @@ const NO_SEEK_STYLE = {
   '--duration-display': 'none',
 } as MuxPlayerCSSProperties
 
+const CHANNEL_TARGET = { channel: true } as const
 const SID_KEY = 'eyetv-sid'
 
 /** A random id for this browser tab, used only to count the viewer once per minute (never stored on the server). */
@@ -320,7 +322,20 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
 
   return (
     <div className="channel">
-      <div className="player channel-player">{screen}</div>
+      <OnAirStage
+        className="channel-player"
+        target={CHANNEL_TARGET}
+        eventId={data?.state === 'live' ? data.liveEventId : null}
+        active={started && Boolean(playable)}
+        live={data?.state === 'live'}
+        nowNext={
+          playingKey && playingKey === data?.key && data.title
+            ? { key: data.key, title: data.title, next: data.next ? `${data.next.title}, ${formatClock(new Date(data.next.startsAt))}` : null }
+            : null
+        }
+      >
+        {screen}
+      </OnAirStage>
 
       <div className="channel-bar">
         {data && (data.state === 'live' || ((data.state === 'program' || data.state === 'fallback') && playable)) ? (

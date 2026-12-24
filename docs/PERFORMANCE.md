@@ -8,6 +8,7 @@
 | Video lists, featured, editor's picks, categories, video pages, archive searches | app memory | 30–60 s | any staff change |
 | Live events (live now, upcoming, one event) | app memory | 10 s | any staff change or Mux webhook |
 | TV guide and channel day | app memory | 30 s | any staff change |
+| Logo and lower thirds (`/api/on-air`) | app memory and `s-maxage` header | 2 s | any staff change |
 | `/api/channel/now` at a CDN/proxy | `s-maxage` header | up to 2 s | — |
 | Scripts, styles, fonts (`/_next/static/…`) | browsers and CDN | 1 year (file names change each release) | new release |
 | Video | Mux CDN | — | — (video never passes through the server) |
@@ -46,6 +47,8 @@ What is left is the cost of building pages (CPU), not the database.
 ## Capacity, roughly (for the 2027 election plan)
 
 A viewer on **Watch TV** costs the server: one page load, then about one `/api/channel/now` per minute (or when the programme changes) and 1.3 viewing beats per minute: **about 2.3 small requests a minute**. Video comes from Mux and costs the server nothing.
+
+**On-air graphics** add one small request (`/api/on-air`) per viewer about every 5 seconds while something is playing. The app watches the total: above about 25 a second (roughly 125 viewers) it tells players to ask less often, up to every 30 seconds. So the graphics add about 25 requests a second up to 750 viewers, and one per viewer per 30 seconds beyond that. On a VPS you can raise the limit with the setting `ON_AIR_MAX_RPS` (default 25) so changes arrive faster. Behind Cloudflare, add `/api/on-air` to the same Cache Rule as `/api/channel/now`.
 
 - On the test server above, one app process could carry the API traffic of **tens of thousands** of watching viewers. Page loads (people arriving) are the heavier part: about 170 a second.
 - **Shared cPanel hosting is the real limit.** Hosts cap CPU and the number of requests handled at the same time ("entry processes", often 20–30). At about 0.1 s a request, 20 at a time is about 200 requests a second, i.e. **a few thousand viewers watching at once, fewer if many arrive in the same minute** (e.g. a result announcement).

@@ -186,6 +186,7 @@ export function startMockMux({ port, appUrl, tokenId, tokenSecret, webhookSecret
         playback_ids: [{ id: id(8), policy: 'signed' }],
         simulcast_targets: [],
         recent_asset_ids: [],
+        new_asset_settings: body.new_asset_settings,
       }
       streams.set(s.id, s)
       return data(s, 201)

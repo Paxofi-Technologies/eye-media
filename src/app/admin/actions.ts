@@ -459,6 +459,7 @@ export async function deleteLiveEvent(form: FormData): Promise<void> {
     redirect(`/admin/live/${id}?error=${encodeURIComponent('Events that have been on air cannot be deleted.')}`)
   }
   await deleteStreamQuietly(event)
+  await db.delete(schema.onAirGraphics).where(eq(schema.onAirGraphics.scope, id))
   await db.delete(schema.liveEvents).where(eq(schema.liveEvents.id, id))
   await recordAudit(user, 'live.event_deleted', { type: 'live_event', id, label: event.title })
   revalidatePath('/admin', 'layout')

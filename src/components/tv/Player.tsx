@@ -4,6 +4,7 @@
 import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import { muxThumbnailUrl, type PlaybackSource } from '@/lib/playback'
+import { OnAirStage, type OnAirTarget } from './OnAirStage'
 import { PlayIcon } from './PlayIcon'
 
 // Loaded only when a viewer presses play, so listing pages never download the player.
@@ -27,11 +28,14 @@ export function Player({
   title,
   live,
   viewers,
+  onAir,
 }: {
   source: PlaybackSource
   title: string
   live?: boolean
   viewers?: string | null
+  /** Draw the Eye TV logo and lower thirds over this player (live events). */
+  onAir?: OnAirTarget
 }) {
   const [playing, setPlaying] = useState(false)
 
@@ -48,7 +52,7 @@ export function Player({
   const isLive = live ?? (source.kind === 'mux' && source.live)
 
   return (
-    <div className="player">
+    <OnAirStage target={onAir ?? null} active={playing} live={isLive}>
       {!playing ? (
         <button type="button" className="poster" onClick={() => setPlaying(true)} aria-label={`Play: ${title}`}>
           {/* If the picture cannot load, hide it and keep the patterned background rather than a broken image. */}
@@ -86,6 +90,6 @@ export function Player({
           {viewers && <span className="viewers">{viewers}</span>}
         </div>
       )}
-    </div>
+    </OnAirStage>
   )
 }

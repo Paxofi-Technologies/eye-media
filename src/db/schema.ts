@@ -241,6 +241,8 @@ export const liveEvents = mysqlTable(
     recordingAssetId: varchar('recording_asset_id', { length: 64 }),
     // true: go live automatically when the encoder connects. false: an editor presses Go live.
     autoLive: boolean('auto_live').notNull().default(false),
+    // Mux stamps the Eye TV logo into this stream, so the website does not draw a second one.
+    logoBurned: boolean('logo_burned').notNull().default(false),
     status: mysqlEnum('status', LIVE_EVENT_STATUSES).notNull().default('scheduled'),
     featured: boolean('featured').notNull().default(false),
     startsAt: ts('starts_at').notNull(),
@@ -329,6 +331,9 @@ export type LiveEventStatus = (typeof LIVE_EVENT_STATUSES)[number]
 /* Eye TV linear channel (CR-001)                                       */
 /* ------------------------------------------------------------------ */
 
+export const LOGO_LOOKS = ['colour', 'white'] as const
+export const LOGO_CORNERS = ['tl', 'tr', 'br'] as const
+
 /** One row today (slug 'eye-tv'); the id on every slot lets more channels be added later. */
 export const channels = mysqlTable(
   'channels',
@@ -342,6 +347,17 @@ export const channels = mysqlTable(
     // How long a live-event slot shows "Starting soon" before falling back if the event is not live.
     startingSoonMinutes: int('starting_soon_minutes').notNull().default(10),
     offAirMessage: varchar('off_air_message', { length: 300 }),
+    // On-air graphics (D24): the Eye TV logo on the picture, for the channel and live events.
+    logoOn: boolean('logo_on').notNull().default(true),
+    logoLook: mysqlEnum('logo_look', LOGO_LOOKS).notNull().default('colour'),
+    logoCorner: mysqlEnum('logo_corner', LOGO_CORNERS).notNull().default('tr'),
+    // Tenths of a percent-of-width unit: 15 = the approved size.
+    logoSize: int('logo_size').notNull().default(15),
+    logoOpacity: int('logo_opacity').notNull().default(100),
+    // Show "Now playing / Up next" by itself when a programme starts.
+    autoNowNext: boolean('auto_now_next').notNull().default(true),
+    // Ask Mux to stamp the logo into new live streams (stays in the recording for good).
+    burnLogo: boolean('burn_logo').notNull().default(false),
     createdAt: ts('created_at').notNull().$defaultFn(now),
     updatedAt: ts('updated_at').notNull().$defaultFn(now),
   },
@@ -404,5 +420,30 @@ export const channelViewing = mysqlTable(
   (t) => [primaryKey({ columns: [t.minute, t.itemKey] })],
 )
 
+export const GRAPHIC_KINDS = ['name', 'topic', 'news'] as const
+
+/**
+ * Lower thirds prepared by staff (D24). `scope` is 'channel' or a live event id. At most one per scope is on air:
+ * `shownAt` is set while it is, and `hideAt` when it should leave by itself. No foreign key on purpose: the event's
+ * delete action removes its rows, and the migration cannot fail on hosts with mixed table settings.
+ */
+export const onAirGraphics = mysqlTable(
+  'on_air_graphics',
+  {
+    id: id(),
+    scope: varchar('scope', { length: 36 }).notNull(),
+    kind: mysqlEnum('kind', GRAPHIC_KINDS).notNull(),
+    line1: varchar('line1', { length: 90 }).notNull(),
+    line2: varchar('line2', { length: 200 }),
+    // 0 = stays until someone hides it.
+    holdSeconds: int('hold_seconds').notNull().default(0),
+    shownAt: ts('shown_at'),
+    hideAt: ts('hide_at'),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('on_air_graphics_scope_idx').on(t.scope, t.createdAt), index('on_air_graphics_shown_idx').on(t.shownAt)],
+)
+
+export type OnAirGraphic = typeof onAirGraphics.$inferSelect
 export type Channel = typeof channels.$inferSelect
 export type ChannelSlot = typeof channelSlots.$inferSelect

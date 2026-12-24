@@ -118,3 +118,19 @@ target backend, Vite removed) was approved by the owner on 10 Oct 2026. See [ARC
    - *System check*, `eyetv:db-check` and `npm run security:check` all pass that morning.
 
 **Why:** shared hosting caps CPU and concurrent requests, which supports a few thousand people watching at once (see the *Caching and load guide*). A VPS behind Cloudflare carries far more for a modest monthly cost, and video delivery is Mux's job either way.
+
+## D24–D25 — Redesign and on-air graphics (approved by the owner, 24 Dec 2026)
+
+### D24 — Logo and lower thirds are drawn over the player
+**Decision:**
+- Style **Studio** (dark panel, logo in a red block) for every lower third. Logo **top right**, full colour.
+- The website draws them over the player, on the channel and on live event pages. The video itself is not changed, so wording can be corrected at once.
+- On the channel, *Now playing* and *Up next* appear by themselves when a programme starts. Names, headlines and breaking news are shown by staff. The channel's own lower third wins over a live event's.
+- Videos in the archive carry no logo or lower thirds.
+- Viewers ask for changes about every 5 seconds. The interval stretches up to 30 seconds as the audience grows, so shared hosting is not overloaded.
+- iPhones hide anything drawn over a full-screen video. A **Fill screen** button there enlarges the picture with its graphics inside the page.
+
+**Open for the owner:** stamping the logo into live streams (Mux). It would show in iPhone full screen too, but it can never be removed from the recording. The switch is built and **off** (*On-air graphics → Stamp it into new live streams*).
+
+### D25 — New look for every Eye TV screen
+**Decision:** the viewer site is always dark, with a phone menu bar at the bottom. The staff area follows the device's light or dark setting, with a grouped menu. Addresses, permissions and data are unchanged.
