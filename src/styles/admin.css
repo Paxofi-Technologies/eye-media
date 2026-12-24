@@ -152,6 +152,7 @@ a.stat-card:hover { border-color: var(--border-strong); }
 .login-side p { position: relative; font-size: clamp(1.8rem, 3.4vw, 3.1rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; margin: 0; max-width: 13ch; }
 .login-side .brand-mark { position: relative; z-index: 1; color: #fff; }
 .login-side .logo-icon { background: #fff; box-shadow: none; }
+.login-side .logo-icon:has(image) { background: var(--bright-red); }
 .login-side .logo-icon svg path { stroke: var(--bright-red); }
 .login-card { width: 100%; max-width: 420px; margin: auto; padding: 32px 24px; }
 .login-card h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px; }
@@ -224,3 +225,12 @@ a.stat-card:hover { border-color: var(--border-strong); }
 .oa-kinds .btn[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .form-panel input[type='range'] { width: 100%; accent-color: var(--bright-red); }
 @media (max-width: 720px) { .oa-list li { flex-direction: column; align-items: flex-start; } }
+.brand-slot { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 18px; }
+.brand-slot h3 { margin: 0 0 4px; }
+.brand-sample { display: flex; align-items: center; justify-content: center; height: 96px; margin: 12px 0; border-radius: var(--r-xs); background: #101014; }
+.brand-sample .brand-mark { color: #fff; pointer-events: none; }
+.brand-sample[data-kind='symbol'] { background: linear-gradient(160deg, #ff2519, #a90d09); }
+.brand-sample[data-kind='symbol'] svg { width: 60px; height: 60px; }
+.two-col .form-panel + .form-panel { margin-top: 18px; }
+/* An uploaded logo is made for dark backgrounds: keep one behind it in light mode. */
+@media (prefers-color-scheme: light) { .admin-sidebar .brand-img { box-sizing: content-box; padding: 7px 11px; border-radius: 9px; background: #101014; } }

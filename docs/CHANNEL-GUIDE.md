@@ -65,12 +65,19 @@ Viewers see a change within about 5 to 10 seconds. With a very large audience it
 
 **The logo:** on the same page, set its look, corner, size and strength, or switch it off. This applies to the channel and all live events.
 
+**A new logo:** on the same page, under *Change the logo*:
+1. **Main logo:** choose the file (SVG or PNG, made for dark backgrounds, with a transparent background), check the preview, then press **Use this logo**. It appears on the picture, on the website and in the staff area.
+2. **Small symbol:** do the same with a white, square version. It appears in the red block of the lower thirds and where a video has no picture.
+3. Open *Watch TV* and check it. **Back to the built-in logo** undoes the change.
+
+Keep your logo files: the app stores only the one in use. Recordings that already have the old logo stamped in keep it. The browser-tab icon and the EyeReport site do not change with this.
+
 **Good to know**
 - Lower thirds for a live event are on that event's own page (see the *Live streaming guide*). If the channel is carrying the event, they show there too.
 - **iPhone:** in Apple's full-screen player the logo and lower thirds are hidden. The **Fill screen** button on the picture keeps them.
 - The graphics are not part of the video: copies sent to YouTube or Facebook, and videos in the archive, do not have them.
 
 ## Deploying this release
-**This release (new look and on-air graphics)** applies migration `0014`: a new table for lower thirds and a few new settings columns. It only adds; existing content is not changed. After the restart the logo shows on the channel and live events straight away. If you go back to the previous release, the added table and columns do no harm.
+**This release (new look, on-air graphics and logo upload)** applies migrations `0014` and `0015`: new tables for lower thirds and logo images, and a few new settings columns. It only adds; existing content is not changed. After the restart the logo shows on the channel and live events straight away. If you go back to the previous release, the added tables and columns do no harm.
 
 **Back up the database first** (cPanel deployment guide, Part B step 0), then upload and restart as usual. On start the app applies migration `0012` (a new `channel_viewing` table for audience figures; nothing else changes) and, on older installs, migration `0010`: it converts the older tables to the modern MySQL table type (InnoDB) and to full Unicode (utf8mb4), so text such as arrows, accents and emoji is stored correctly from now on. Text that was already saved as `?` stays as `?`. On a small database this takes seconds. If the site does not come back, follow *Roll back* in Part B and send `stderr.log`.

@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import '@/styles/admin.css'
-import { Logo } from '@/components/Logo'
+import { BrandProvider, Logo } from '@/components/Logo'
+import { getBrand } from '@/lib/brand'
 import { getCurrentUser } from '@/lib/auth'
 import { safeNext } from '@/lib/safe-next'
 import { LoginForm } from './LoginForm'
@@ -16,7 +17,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="login-wrap">
       <div className="login-side">
-        <Logo href="/tv" sub="TV Studio" label="Eye TV home" />
+        <BrandProvider value={await getBrand()}>
+          <Logo href="/tv" sub="TV Studio" label="Eye TV home" />
+        </BrandProvider>
         <p>The control room for Eye TV.</p>
       </div>
       <div className="login-card">

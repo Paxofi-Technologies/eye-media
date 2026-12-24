@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { BrandUpload } from '@/components/admin/BrandUpload'
 import { LogoForm } from '@/components/admin/LogoForm'
 import { OnAirPanel } from '@/components/admin/OnAirPanel'
 import { Restricted } from '@/components/admin/Restricted'
 import { requireStaff } from '@/lib/auth'
+import { getBrand } from '@/lib/brand'
 import { getChannel } from '@/lib/channel'
 import { CHANNEL_SCOPE } from '@/lib/on-air'
 import { canBurnLogo, listGraphics, logoOf } from '@/lib/on-air-server'
@@ -16,7 +18,7 @@ export default async function OnAirPage() {
   if (!can(user.role, 'channel.manage')) {
     return <Restricted title="Not available for your role">Ask an editor or media manager to manage on-air graphics.</Restricted>
   }
-  const [channel, graphics] = await Promise.all([getChannel(), listGraphics(CHANNEL_SCOPE)])
+  const [channel, brand, graphics] = await Promise.all([getChannel(), getBrand(), listGraphics(CHANNEL_SCOPE)])
   const { logoOn, logoLook, logoCorner, logoSize, logoOpacity, autoNowNext, burnLogo } = channel
 
   return (
@@ -31,8 +33,11 @@ export default async function OnAirPage() {
         </Link>
       </div>
       <div className="two-col">
-        <OnAirPanel scope={CHANNEL_SCOPE} isEvent={false} live graphics={graphics} logo={logoOf(channel)} />
-        <LogoForm initial={{ logoOn, logoLook, logoCorner, logoSize, logoOpacity, autoNowNext, burnLogo }} canBurn={canBurnLogo()} />
+        <OnAirPanel scope={CHANNEL_SCOPE} isEvent={false} live graphics={graphics} logo={logoOf(channel, brand.logo)} />
+        <div>
+          <LogoForm initial={{ logoOn, logoLook, logoCorner, logoSize, logoOpacity, autoNowNext, burnLogo }} canBurn={canBurnLogo()} image={brand.logo} />
+          <BrandUpload brand={brand} />
+        </div>
       </div>
     </>
   )

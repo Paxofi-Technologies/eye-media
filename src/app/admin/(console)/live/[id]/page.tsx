@@ -12,6 +12,7 @@ import { getLiveEventForStaff } from '@/lib/admin'
 import { playbackForEvent } from '@/lib/playback-server'
 import { requireStaff } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
+import { getBrand } from '@/lib/brand'
 import { getChannel } from '@/lib/channel'
 import { listGraphics, logoOf } from '@/lib/on-air-server'
 import { can } from '@/lib/rbac'
@@ -34,10 +35,10 @@ export default async function LiveEventAdminPage({
   if (!z.uuid().safeParse(id).success) notFound()
   const [event, categories, cities, sp] = await Promise.all([getLiveEventForStaff(id), getCategories(), getScheduleCities(), searchParams])
   if (!event) notFound()
-  const [graphics, channel] = await Promise.all([listGraphics(event.id), getChannel()])
+  const [graphics, channel, brand] = await Promise.all([listGraphics(event.id), getChannel(), getBrand()])
   const finished = event.status === 'ended' || event.status === 'cancelled'
   const panel = !finished && (
-    <OnAirPanel scope={event.id} city={event.city} isEvent live={event.status === 'live'} graphics={graphics} logo={event.logoBurned ? null : logoOf(channel)} />
+    <OnAirPanel scope={event.id} city={event.city} isEvent live={event.status === 'live'} graphics={graphics} logo={event.logoBurned ? null : logoOf(channel, brand.logo)} />
   )
 
   return (

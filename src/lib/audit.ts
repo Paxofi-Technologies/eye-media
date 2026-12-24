@@ -38,6 +38,7 @@ export type AuditAction =
   | 'graphics.shown'
   | 'graphics.hidden'
   | 'graphics.settings'
+  | 'graphics.logo'
   | 'schedule.created'
   | 'schedule.deleted'
   | 'user.created'
@@ -80,6 +81,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   'graphics.shown': 'Put a lower third on air',
   'graphics.hidden': 'Took a lower third off air',
   'graphics.settings': 'Changed the on-screen logo',
+  'graphics.logo': 'Changed the Eye TV logo image',
   'schedule.created': 'Added schedule slot',
   'schedule.deleted': 'Removed schedule slot',
   'user.created': 'Created staff user',

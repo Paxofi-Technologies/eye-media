@@ -1,6 +1,23 @@
-import Link from 'next/link'
+'use client'
 
+import Link from 'next/link'
+import { createContext, useContext } from 'react'
+import type { Brand } from '@/lib/on-air'
+
+const BrandContext = createContext<Brand>({ logo: null, symbol: null })
+/** Makes the uploaded logo and symbol (if any) available to everything below. */
+export const BrandProvider = BrandContext.Provider
+
+/** The small symbol: the uploaded one, or the built-in eye. An <svg> either way, so the same styles size it. */
 export function EyeGlyph() {
+  const { symbol } = useContext(BrandContext)
+  if (symbol) {
+    return (
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <image href={symbol.url} width="48" height="48" />
+      </svg>
+    )
+  }
   return (
     <svg viewBox="0 -4 48 48" fill="none" aria-hidden="true">
       <path
@@ -21,6 +38,15 @@ export function EyeGlyph() {
 }
 
 export function Logo({ href, sub, label }: { href: string; sub: string; label?: string }) {
+  const { logo } = useContext(BrandContext)
+  if (logo) {
+    return (
+      <Link className="brand-mark" href={href} aria-label={label ?? `Eye ${sub}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="brand-img" src={logo.url} width={logo.width} height={logo.height} alt="" />
+      </Link>
+    )
+  }
   return (
     <Link className="brand-mark" href={href} aria-label={label ?? `Eye ${sub}`}>
       <span className="logo-icon">

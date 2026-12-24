@@ -137,3 +137,10 @@ target backend, Vite removed) was approved by the owner on 10 Oct 2026. See [ARC
 
 ### D25 — New look for every Eye TV screen
 **Decision:** the viewer site is always dark, with a phone menu bar at the bottom. The staff area follows the device's light or dark setting, with a grouped menu. Addresses, permissions and data are unchanged.
+
+### D26 — Staff can replace the logo without a release (owner's request, 24 Dec 2026)
+**Decision:** *On-air graphics → Change the logo* takes a **main logo** and a **small symbol** (admins, editors and media managers).
+- The browser turns the chosen file into a clean PNG; the original file is never stored. The server accepts only a well-formed PNG.
+- Images are kept in the database, so they survive a new release and are in the database backup.
+- Mux always fetches the stamp from one fixed address (`/api/brand/stamp.png`), so an event prepared earlier gets the current logo when it goes live. Recordings keep the logo they were made with.
+- Not covered: the small icon in the browser tab, the words *Eye TV* in text, and the separate EyeReport site. These need a release.
