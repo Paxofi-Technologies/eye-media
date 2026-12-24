@@ -122,6 +122,7 @@ export function checkSetup(env: NodeJS.ProcessEnv, dbProblem: (url: string | und
   else if (!muxApi || !muxSigning) line('EYE_REPORT_WEBHOOK_SECRET', 'warn', 'Set, but Mux is not: nothing is sent until video upload is on.')
   else line('EYE_REPORT_WEBHOOK_SECRET', 'ok', `Set. On Eye TV, set EYE_REPORT_CALLBACK_URL to ${callback}`)
   if (env.EYETV_JOB_INTERVAL_MS?.trim()) line('EYETV_JOB_INTERVAL_MS', 'error', 'For tests only. Delete it on cPanel.')
+  if (env.CLEANUP_JOB_INTERVAL_MS?.trim()) line('CLEANUP_JOB_INTERVAL_MS', 'error', 'For tests only. Delete it on cPanel.')
   // Thread cap (D46): shared hosting limits threads per account; Node starts one helper thread per CPU core otherwise.
   const nodeOptions = env.NODE_OPTIONS?.trim() ?? ''
   const pool = /--v8-pool-size=(\d+)/.exec(nodeOptions)

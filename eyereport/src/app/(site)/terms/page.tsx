@@ -33,7 +33,11 @@ export default function Terms() {
       </p>
 
       <h2>How long we keep it</h2>
-      <p>Reports and your account are kept until you ask us to delete them, or until we publish a retention period on this page.</p>
+      <p>
+        Reports we decide not to publish are deleted one year after that decision, with their photos, videos and messages. Your
+        other reports and your account are kept until you ask us to delete them, or until we publish a retention period for them on
+        this page.
+      </p>
 
       <h2>Contact</h2>
       <p>To ask what we hold about you, or to have it corrected or deleted, reply to any email from EyeReport.</p>

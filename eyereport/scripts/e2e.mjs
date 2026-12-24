@@ -8,6 +8,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
+import mysql from 'mysql2/promise'
 import { startMockMux } from './mock-mux.mjs'
 import { startMockR2 } from './mock-r2.mjs'
 import { startMockTurnstile } from './mock-turnstile.mjs'
@@ -43,7 +44,7 @@ const turnstileEnv = { TURNSTILE_SITE_KEY: 'ts-site', TURNSTILE_SECRET_KEY: 'ts-
 /** Waits for the (instant, invisible) Turnstile answer, as a person's browser would have by the time they press the button. */
 // Eye TV stand-in (D47): checks the signature and the strict contract, and sends decisions back.
 const EYETV_PORT = PORT + 5
-const eyeTvEnv = { EYE_REPORT_WEBHOOK_SECRET: 'f'.repeat(64), EYE_TV_URL: `http://localhost:${EYETV_PORT}`, EYETV_JOB_INTERVAL_MS: '1000' }
+const eyeTvEnv = { EYE_REPORT_WEBHOOK_SECRET: 'f'.repeat(64), EYE_TV_URL: `http://localhost:${EYETV_PORT}`, EYETV_JOB_INTERVAL_MS: '1000', CLEANUP_JOB_INTERVAL_MS: '3000' }
 const eyeTv = await startMockEyeTv({ port: EYETV_PORT, secret: eyeTvEnv.EYE_REPORT_WEBHOOK_SECRET, callbackUrl: `${BASE}/api/integrations/eye-tv` })
 const waitFor = async (fn, ms = 20_000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 300))) if (await fn()) return true
@@ -810,6 +811,39 @@ try {
   const actions = new Set(turnstile.checks.filter((c) => c.success).map((c) => c.action))
   check('the bot check guards joining, citizen sign-in and staff sign-in', ['join', 'login', 'staff-login'].every((a) => actions.has(a)))
   check('each bot check answer is used once', turnstile.checks.filter((c) => c.success).length === new Set(turnstile.checks.filter((c) => c.success).map((c) => c.token)).size)
+  // Retention (D48): rejected reports are deleted a year after the decision, with their files; nothing else is.
+  const conn = await mysql.createConnection(process.env.DATABASE_URL)
+  const refs = { oldRejected: `ER-R${run.slice(-5)}`, newRejected: `ER-N${run.slice(-5)}`, oldPublished: `ER-P${run.slice(-5)}` }
+  const copy = (ref, status, daysAgo) =>
+    conn.query(
+      `INSERT INTO reports (id, reference, citizen_id, category_id, title, description, occurred_at, state, location_text, status, reviewed_at, created_at, updated_at)
+       SELECT UUID(), ?, citizen_id, category_id, ?, description, occurred_at, state, location_text, ?, NOW() - INTERVAL ? DAY, NOW() - INTERVAL ? DAY, NOW() - INTERVAL ? DAY FROM reports WHERE reference = ?`,
+      [ref, `Retention test ${ref}`, status, daysAgo, daysAgo + 1, daysAgo, reference],
+    )
+  await copy(refs.oldRejected, 'rejected', 400)
+  await copy(refs.newRejected, 'rejected', 30)
+  await copy(refs.oldPublished, 'published', 400)
+  const photoKey = `photos/2025/11/${'0'.repeat(8)}-0000-4000-8000-${run.padStart(12, '0')}.jpg`
+  r2.objects.set(photoKey, { body: Buffer.from('old photo'), type: 'image/jpeg' })
+  await conn.query(
+    `INSERT INTO report_media (id, citizen_id, report_id, kind, storage_key, mime_type, byte_size, created_at)
+     SELECT UUID(), citizen_id, id, 'photo', ?, 'image/jpeg', 9, NOW() - INTERVAL 401 DAY FROM reports WHERE reference = ?`,
+    [photoKey, refs.oldRejected],
+  )
+  await page.goto(`${BASE}/reports/${refs.newRejected}`)
+  check('the reporter is told when a rejected report will be deleted', /deleted, with its photos and videos, on \d{1,2} \w+ 20\d\d/.test(await page.textContent('[data-testid=delete-date]')))
+  await staff.goto(`${BASE}/admin/reports/${refs.newRejected}`)
+  check('staff see when a rejected report will be deleted', (await staff.textContent('[data-testid=delete-date]')).includes('unless it is reopened'))
+  const exists = async (ref) => (await conn.query('SELECT COUNT(*) AS n FROM reports WHERE reference = ?', [ref]))[0][0].n > 0
+  const deletedOld = await waitFor(async () => !(await exists(refs.oldRejected)), 30_000)
+  check('a report rejected over a year ago is deleted', deletedOld)
+  check('its photo is deleted from R2', !r2.objects.has(photoKey))
+  check('its photo record goes with it', (await conn.query('SELECT COUNT(*) AS n FROM report_media WHERE storage_key = ?', [photoKey]))[0][0].n === 0)
+  check('recent rejected and old published reports are kept', (await exists(refs.newRejected)) && (await exists(refs.oldPublished)))
+  const [[audit]] = await conn.query("SELECT target_label, actor_name FROM audit_log WHERE action = 'report.deleted_retention' ORDER BY created_at DESC LIMIT 1")
+  check('the deletion is in the activity log, by reference only', audit?.target_label === refs.oldRejected && audit.actor_name === 'EyeReport')
+  await conn.end()
+
   check('staff cookie is httpOnly and SameSite=Lax', !!staffCookie && staffCookie.httpOnly && staffCookie.sameSite === 'Lax')
 } catch (e) {
   console.error(e)
