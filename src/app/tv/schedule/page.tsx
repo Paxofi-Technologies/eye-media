@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ChannelIdent } from '@/components/tv/ChannelIdent'
 import { Thumb } from '@/components/tv/Thumb'
 import { getChannelDay } from '@/lib/channel'
 import { lagosDateToStart } from '@/lib/channel-core'
@@ -42,7 +43,7 @@ function ScheduleRow({ event, phase, index, onChannel }: { event: PublicLiveEven
       </div>
       <Link className="schedule-thumb" href={href} tabIndex={-1} aria-hidden="true">
         <Thumb
-          video={{ providerRef: event.providerRef }}
+          video={{ providerRef: event.providerRef, muxPublicPlaybackId: phase === 'live' ? event.muxPublicPlaybackId : null }}
           alt={index % 2 === 1}
           chip={phase === 'live' ? null : phase === 'ended' && event.replaySlug ? 'Replay' : null}
           showPlay={phase === 'live' || Boolean(event.replaySlug)}
@@ -87,7 +88,7 @@ function ProgrammeRow({ entry, now }: { entry: GuideEntry; now: number }) {
         <time dateTime={new Date(entry.startsAt).toISOString()}>{formatClock(new Date(entry.startsAt))}</time>
       </div>
       <div className="schedule-thumb programme-tile" aria-hidden="true">
-        <span>EYE TV</span>
+        <ChannelIdent />
       </div>
       <div className="schedule-main">
         <div className="schedule-kicker">Eye TV channel</div>
@@ -123,7 +124,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const strip = dateStrip(date, today)
 
   return (
-    <div className="wrap" style={{ paddingTop: 30, paddingBottom: 20 }}>
+    <div className="wrap page">
       <div className="schedule-head">
         <div>
           <h1>TV Guide</h1>

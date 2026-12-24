@@ -28,7 +28,7 @@ export function VideoCard({
   const byline = [video.reporterName, timeAgo(video.publishedAt)].filter(Boolean).join(' · ')
   const meta = showMeta && (video.categoryName || video.verified) && (
     <div className="meta-row">
-      {video.categoryName && <span className="badge badge-cat">{video.categoryName}</span>}
+      {video.categoryName && <span className="card-cat">{video.categoryName}</span>}
       {video.verified && <VerifiedBadge />}
     </div>
   )

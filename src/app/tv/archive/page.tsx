@@ -41,9 +41,10 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   }
 
   return (
-    <div className="wrap" style={{ paddingTop: 30, paddingBottom: 20 }}>
-      <div className="section-head" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: 20 }}>
+    <div className="wrap page">
+      <div className="page-head">
         <h1>Archive</h1>
+        <p>Every report Eye TV has published, searchable by keyword, category and date.</p>
       </div>
       {/* Plain GET form: works without JavaScript and produces shareable URLs. */}
       <form action="/tv/archive" method="get" role="search">
@@ -66,7 +67,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
         </div>
         <div className="archive-layout">
           <aside className="filter-box" aria-label="Filters">
-            <div className="fh">FILTERS</div>
+            <div className="fh">Filters</div>
             <fieldset className="filter-group">
               <legend>Category</legend>
               {categories.map((c) => (

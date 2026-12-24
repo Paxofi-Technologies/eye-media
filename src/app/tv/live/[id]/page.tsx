@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { z } from 'zod'
 import { LiveEventCard } from '@/components/tv/LiveEventCard'
 import { Player } from '@/components/tv/Player'
+import { Ambient } from '@/components/tv/Ambient'
 import { SchedulePanel } from '@/components/tv/Schedule'
 import { formatClock, formatDate } from '@/lib/format'
 import { playbackForEvent } from '@/lib/playback-server'
@@ -37,7 +38,8 @@ export default async function LiveEventPage({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <div className="wrap" style={{ paddingTop: 30 }}>
+      <div className="wrap hero">
+        <Ambient source={playback} />
         <div className="hero-grid">
           <article>
             {phase === 'cancelled' ? (

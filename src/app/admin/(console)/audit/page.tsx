@@ -80,9 +80,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="cell-sub" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(r.createdAt)}</td>
-                  <td>{r.actorName}</td>
-                  <td>{AUDIT_LABELS[r.action as AuditAction] ?? r.action}</td>
+                  <td data-label="When" className="cell-sub" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(r.createdAt)}</td>
+                  <td data-label="Who">{r.actorName}</td>
+                  <td data-label="Action">{AUDIT_LABELS[r.action as AuditAction] ?? r.action}</td>
                   <td>
                     {r.targetType === 'video' && r.targetId ? (
                       <Link href={`/admin/videos/${r.targetId}`}>{r.targetLabel ?? r.targetId}</Link>

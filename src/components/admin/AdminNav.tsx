@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 
 const ICONS: Record<string, React.ReactNode> = {
   queue: (
@@ -55,28 +56,42 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 }
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number }
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number }
 
-export function AdminNav({ items }: { items: NavItem[] }) {
+/** Staff menu, grouped by area. On phones it folds behind a Menu button in the top bar. */
+export function AdminNav({ items, children }: { items: NavItem[]; children?: React.ReactNode }) {
   const pathname = usePathname()
+  const [open, setOpen] = useState(false)
   return (
-    <nav className="admin-nav" aria-label="Admin">
-      {items.map((item) => {
-        const active = item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href)
-        return (
-          <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              {ICONS[item.icon]}
-            </svg>
-            {item.label}
-            {item.badge ? (
-              <span className="badge-count" aria-label={`${item.badge} waiting`}>
-                {item.badge}
-              </span>
-            ) : null}
-          </Link>
-        )
-      })}
-    </nav>
+    <>
+      <button type="button" className="admin-menu-btn" aria-expanded={open} aria-controls="admin-menu" onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+        </svg>
+        {open ? 'Close' : 'Menu'}
+      </button>
+      <div className="admin-menu" id="admin-menu" data-open={open}>
+        <nav className="admin-nav" aria-label="Admin">
+          {items.map((item, i) => {
+            const active = item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href)
+            return [
+              item.group !== items[i - 1]?.group && <h2 key={item.group}>{item.group}</h2>,
+              <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} onClick={() => setOpen(false)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {ICONS[item.icon]}
+                </svg>
+                {item.label}
+                {item.badge ? (
+                  <span className="badge-count" aria-label={`${item.badge} waiting`}>
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>,
+            ]
+          })}
+        </nav>
+        {children}
+      </div>
+    </>
   )
 }

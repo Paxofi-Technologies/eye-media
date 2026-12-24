@@ -58,7 +58,7 @@ export default async function LiveAdminPage({ searchParams }: { searchParams: Pr
             <tbody>
               {rows.map((e) => (
                 <tr key={e.id}>
-                  <td className="cell-sub" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(e.startsAt)}</td>
+                  <td data-label="When (Lagos)" className="cell-sub" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(e.startsAt)}</td>
                   <td>
                     <div className="cell-title">
                       <Link href={`/admin/live/${e.id}`}>{e.title}</Link>
@@ -68,7 +68,7 @@ export default async function LiveAdminPage({ searchParams }: { searchParams: Pr
                       {[e.categoryName, e.city, e.venue].filter(Boolean).join(' · ') || '—'}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={`status-pill ${STATUS_PILL[e.status]}`}>{e.status}</span>
                   </td>
                   <td>

@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic'
 
 const HOUR = 60 * MINUTE_MS
 const KIND: Record<string, string> = { program: 'Programme', fallback: 'Fallback', live: 'Live' }
+const longDay = (d: Date) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }).format(d)
 const n = (v: number) => v.toLocaleString('en-NG')
 
 /** FR-14.12: concurrent viewers and viewing per programme on the Eye TV channel. Counts only, no personal data. */
@@ -68,29 +69,29 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      <div className="action-row" style={{ gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        <Link className="btn btn-ghost btn-sm" href={`/admin/audience?date=${prev}`}>
-          ← {prev}
+      <div className="day-nav">
+        <Link className="btn btn-ghost arrow" href={`/admin/audience?date=${prev}`} aria-label="Previous day">
+          ←
         </Link>
-        <form method="get" action="/admin/audience" className="action-row" style={{ gap: 6 }}>
-          <label className="visually-hidden" htmlFor="aud-date">Date</label>
-          <input id="aud-date" type="date" name="date" defaultValue={date} />
-          <button className="btn btn-sm btn-ghost" type="submit">Go</button>
-        </form>
         {date < today && (
-          <Link className="btn btn-ghost btn-sm" href={`/admin/audience?date=${next}`}>
-            {next} →
+          <Link className="btn btn-ghost arrow" href={`/admin/audience?date=${next}`} aria-label="Next day">
+            →
           </Link>
         )}
+        <h2>
+          {longDay(dayStart)}
+          {date === today ? ', today' : ''}
+        </h2>
         {date !== today && (
           <Link className="btn btn-ghost btn-sm" href="/admin/audience">
             Today
           </Link>
         )}
-        <strong style={{ marginLeft: 8 }}>
-          {date}
-          {date === today ? ' (today)' : ''}
-        </strong>
+        <form method="get" action="/admin/audience">
+          <label className="visually-hidden" htmlFor="aud-date">Date</label>
+          <input id="aud-date" type="date" name="date" defaultValue={date} />
+          <button className="btn btn-sm btn-ghost" type="submit">Go</button>
+        </form>
       </div>
 
       <div className="stat-cards" data-testid="audience-stats">
@@ -111,6 +112,32 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
           <div className="l">Items watched</div>
         </div>
       </div>
+
+      {hours.length > 0 && (
+        <section className="form-panel" aria-label="Viewers through the day" style={{ marginBottom: 18 }}>
+          <h2>Most viewers at once, each hour</h2>
+          <div className="hour-chart">
+            {Array.from({ length: 24 }, (_, i) => {
+              const h = hours.find((x) => x.start === dayStart.getTime() + i * HOUR)
+              const height = h ? Math.max(2, (h.peak / peak) * 100) : 0
+              const label = `${String(i).padStart(2, '0')}:00`
+              return (
+                <div key={i} className={h && h.peak === peak ? 'is-peak' : undefined} tabIndex={h ? 0 : undefined} role={h ? 'img' : undefined} aria-label={h ? `${label}: ${n(h.peak)} viewers` : undefined}>
+                  <div className="col">
+                    <i style={{ height: `${height}%` }} />
+                    {h && (
+                      <span className="tip" style={{ bottom: `calc(${height}% + 6px)` }}>
+                        {n(h.peak)}
+                      </span>
+                    )}
+                  </div>
+                  <span className={i % 6 === 0 ? 'x major' : 'x'}>{String(i).padStart(2, '0')}</span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="form-panel" aria-label="Viewing per programme">
         <h2>Per programme</h2>
@@ -136,10 +163,10 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
                       {formatHm(p.firstMinute)}–{formatHm(new Date(p.lastMinute.getTime() + MINUTE_MS))}
                     </td>
                     <td>{p.title ?? 'Eye TV selection'}</td>
-                    <td>{KIND[p.state] ?? p.state}</td>
-                    <td style={{ textAlign: 'right' }}>{n(p.viewerMinutes)}</td>
-                    <td style={{ textAlign: 'right' }}>{n(p.peak)}</td>
-                    <td style={{ textAlign: 'right' }}>{p.average.toLocaleString('en-NG')}</td>
+                    <td data-label="Type">{KIND[p.state] ?? p.state}</td>
+                    <td data-label="Viewer-minutes" style={{ textAlign: 'right' }}>{n(p.viewerMinutes)}</td>
+                    <td data-label="Peak" style={{ textAlign: 'right' }}>{n(p.peak)}</td>
+                    <td data-label="Average" style={{ textAlign: 'right' }}>{p.average.toLocaleString('en-NG')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -169,8 +196,8 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
                     <td>
                       {formatHm(new Date(h.start))}–{formatHm(new Date(h.start + HOUR))}
                     </td>
-                    <td style={{ textAlign: 'right' }}>{n(h.peak)}</td>
-                    <td style={{ textAlign: 'right' }}>{n(h.viewerMinutes)}</td>
+                    <td data-label="Peak viewers" style={{ textAlign: 'right' }}>{n(h.peak)}</td>
+                    <td data-label="Viewer-minutes" style={{ textAlign: 'right' }}>{n(h.viewerMinutes)}</td>
                   </tr>
                 ))}
               </tbody>

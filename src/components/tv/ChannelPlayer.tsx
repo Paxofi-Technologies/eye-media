@@ -7,6 +7,7 @@ import type { MuxPlayerCSSProperties } from '@mux/mux-player-react'
 import { clockSkewMs, positionSeconds, type PublicNow } from '@/lib/channel-payload'
 import { formatClock } from '@/lib/format'
 import { BEAT_INTERVAL_MS } from '@/lib/viewing'
+import { ChannelIdent } from './ChannelIdent'
 import { PlayIcon } from './PlayIcon'
 
 const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), {
@@ -242,7 +243,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
         onClick={() => setStarted(true)}
         aria-label={`Watch Eye TV: ${data.title ?? 'now playing'}`}
       >
-        <div className="dots" />
+        <ChannelIdent />
         <div className="channel-poster-copy">
           <span className={data.state === 'live' ? 'badge badge-live' : 'badge badge-cat'}>
             {data.state === 'live' && <span className="pulse" />}
@@ -385,7 +386,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
 function Card({ kicker, title, children }: { kicker?: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="channel-card">
-      <div className="dots" />
+      <ChannelIdent />
       <div className="channel-card-copy">
         {kicker && <span className="channel-kicker">{kicker}</span>}
         <h2>{title}</h2>

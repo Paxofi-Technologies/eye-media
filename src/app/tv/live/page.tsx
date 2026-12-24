@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LiveEventCard } from '@/components/tv/LiveEventCard'
 import { Player } from '@/components/tv/Player'
+import { Ambient } from '@/components/tv/Ambient'
 import { SchedulePanel } from '@/components/tv/Schedule'
 import { VideoCard } from '@/components/tv/VideoCard'
 import { playbackForEvent } from '@/lib/playback-server'
@@ -22,7 +23,8 @@ export default async function LivePage() {
 
   return (
     <>
-      <div className="wrap" style={{ paddingTop: 30 }}>
+      <div className="wrap hero">
+        <Ambient source={main ? playbackForEvent(main, { preview: false }) : null} />
         <div className="hero-grid">
           <div>
             {main ? (

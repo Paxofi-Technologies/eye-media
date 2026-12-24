@@ -42,8 +42,8 @@ export default async function UsersPage() {
                     <div className="cell-title">{s.name}{!s.active && ' (deactivated)'}</div>
                     <div className="cell-sub">{s.email}{s.title ? ` · ${s.title}` : ''}</div>
                   </td>
-                  <td>{ROLE_LABELS[s.role]}</td>
-                  <td className="cell-sub">{s.lastLoginAt ? timeAgo(s.lastLoginAt) : 'Never'}</td>
+                  <td data-label="Role">{ROLE_LABELS[s.role]}</td>
+                  <td data-label="Last sign-in" className="cell-sub">{s.lastLoginAt ? timeAgo(s.lastLoginAt) : 'Never'}</td>
                   <td>
                     {s.id !== user.id && (
                       <form action={setUserActive}>
