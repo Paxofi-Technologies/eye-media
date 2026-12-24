@@ -129,11 +129,11 @@ export default async function RegistryPage({ searchParams }: { searchParams: Pro
                         </div>
                       </div>
                     </td>
-                    <td>{r.categoryName ?? '—'}</td>
-                    <td>{r.reporterName ?? '—'}</td>
-                    <td><StatusPill status={r.status} /></td>
-                    <td>{r.status === 'published' ? formatCount(r.viewCount) : '—'}</td>
-                    <td className="cell-sub">{timeAgo(r.updatedAt)}</td>
+                    <td data-label="Category">{r.categoryName ?? '—'}</td>
+                    <td data-label="Reporter">{r.reporterName ?? '—'}</td>
+                    <td data-label="Status"><StatusPill status={r.status} /></td>
+                    <td data-label="Views">{r.status === 'published' ? formatCount(r.viewCount) : '—'}</td>
+                    <td data-label="Updated" className="cell-sub">{timeAgo(r.updatedAt)}</td>
                   </tr>
                 )
               })}

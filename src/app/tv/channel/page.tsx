@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Ambient } from '@/components/tv/Ambient'
 import { ChannelPlayer } from '@/components/tv/ChannelPlayer'
 import { DayGuide } from '@/components/tv/DayGuide'
 import { getChannelDay } from '@/lib/channel'
 import { lagosDayStart } from '@/lib/channel-core'
 import { getPublicNow } from '@/lib/channel-public'
-import { formatDate } from '@/lib/format'
 import { requestTime } from '@/lib/schedule'
 
 export const metadata: Metadata = {
@@ -19,11 +19,12 @@ export default async function WatchPage() {
   const [initial, day] = await Promise.all([getPublicNow().catch(() => null), getChannelDay(lagosDayStart(now))])
 
   return (
-    <div className="wrap channel-page">
+    <div className="wrap hero channel-page">
       <h1 className="visually-hidden">Watch Eye TV</h1>
+      <Ambient source={null} />
       <ChannelPlayer initial={initial} />
 
-      <section className="section-pad" aria-labelledby="today-h">
+      <section className="channel-rail" aria-labelledby="today-h">
         <div className="section-head">
           <h2 id="today-h">Today on Eye TV</h2>
           <Link className="see-all" href="/tv/schedule">
@@ -31,7 +32,7 @@ export default async function WatchPage() {
           </Link>
         </div>
         <p className="byline">
-          {formatDate(now)} · On air {day.channel.onAirStart}–{day.channel.onAirEnd} · All times Lagos (WAT)
+          {day.channel.onAirStart === day.channel.onAirEnd ? 'On air day and night' : `On air ${day.channel.onAirStart}–${day.channel.onAirEnd}`} · Lagos time (WAT)
         </p>
         <DayGuide
           entries={day.entries}

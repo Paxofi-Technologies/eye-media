@@ -17,40 +17,43 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const queueCount = can(user.role, 'queue.view') ? await getQueueCount() : 0
 
   const items: NavItem[] = [
-    { href: '/admin', label: 'Moderation Queue', icon: 'queue', badge: queueCount },
-    { href: '/admin/videos', label: 'Video Registry', icon: 'videos' },
+    { href: '/admin', label: 'Moderation Queue', icon: 'queue', group: 'Newsroom', badge: queueCount },
+    { href: '/admin/videos', label: 'Video Registry', icon: 'videos', group: 'Newsroom' },
   ]
-  if (can(user.role, 'live.manage')) items.push({ href: '/admin/live', label: 'Live & Schedule', icon: 'live' })
-  if (can(user.role, 'channel.manage')) items.push({ href: '/admin/channel', label: 'Channel schedule', icon: 'channel' })
-  if (can(user.role, 'channel.manage')) items.push({ href: '/admin/audience', label: 'Channel audience', icon: 'audience' })
-  if (can(user.role, 'audit.view')) items.push({ href: '/admin/audit', label: 'Audit & History', icon: 'audit' })
-  if (can(user.role, 'users.manage')) items.push({ href: '/admin/users', label: 'Staff Users', icon: 'users' })
-  if (can(user.role, 'users.manage')) items.push({ href: '/admin/system', label: 'System check', icon: 'system' })
+  if (can(user.role, 'live.manage')) items.push({ href: '/admin/live', label: 'Live & Schedule', icon: 'live', group: 'On air' })
+  if (can(user.role, 'channel.manage')) items.push({ href: '/admin/channel', label: 'Channel schedule', icon: 'channel', group: 'On air' })
+  if (can(user.role, 'channel.manage')) items.push({ href: '/admin/audience', label: 'Channel audience', icon: 'audience', group: 'On air' })
+  if (can(user.role, 'audit.view')) items.push({ href: '/admin/audit', label: 'Audit & History', icon: 'audit', group: 'Administration' })
+  if (can(user.role, 'users.manage')) items.push({ href: '/admin/users', label: 'Staff Users', icon: 'users', group: 'Administration' })
+  if (can(user.role, 'users.manage')) items.push({ href: '/admin/system', label: 'System check', icon: 'system', group: 'Administration' })
 
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <Logo href="/admin" sub="ADMIN" label="Eye TV admin home" />
-        <AdminNav items={items} />
-        <div className="sidebar-foot">
-          <div className="who">
-            <div className="avatar" aria-hidden="true">
-              {initials(user.name)}
+        <Logo href="/admin" sub="TV Studio" label="Eye TV admin home" />
+        <AdminNav items={items}>
+          <div className="sidebar-foot">
+            <div className="who">
+              <div className="avatar" aria-hidden="true">
+                {initials(user.name)}
+              </div>
+              <div>
+                <div className="name">{user.name}</div>
+                <div className="role">{ROLE_LABELS[user.role]}</div>
+              </div>
             </div>
-            <div>
-              <div className="name">{user.name}</div>
-              <div className="role">{ROLE_LABELS[user.role]}</div>
+            <div className="sidebar-links">
+              <Link className="link-btn" href="/tv">
+                View Eye TV
+              </Link>
+              <form action={logout}>
+                <button className="link-btn" type="submit">
+                  Sign out
+                </button>
+              </form>
             </div>
           </div>
-          <Link className="link-btn" href="/tv">
-            ← Public site
-          </Link>
-          <form action={logout}>
-            <button className="link-btn" type="submit">
-              Sign out
-            </button>
-          </form>
-        </div>
+        </AdminNav>
       </aside>
       <main className="admin-main" id="main">
         {children}

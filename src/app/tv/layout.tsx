@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import '@/styles/public.css'
 import { Logo } from '@/components/Logo'
+import { TabBar } from '@/components/tv/TabBar'
 import { NavLinks } from '@/components/tv/NavLinks'
 import { getLatest } from '@/lib/tv'
 
@@ -10,15 +11,28 @@ export default async function TvLayout({ children }: { children: React.ReactNode
   const headlines = await getLatest(6)
 
   return (
-    <>
+    <div className="tv-site">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <header className="site">
+        <div className="header-row">
+          <Logo href="/tv" sub="TV" label="Eye TV home" />
+          <NavLinks />
+          <div className="header-actions">
+            <Link className="search-pill" href="/tv/archive" aria-label="Search Eye TV">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.6" y2="16.6" />
+              </svg>
+              <span>Search Eye TV</span>
+            </Link>
+          </div>
+        </div>
         {headlines.length > 0 && (
           <div className="ticker">
             <div className="ticker-inner">
-              <span className="ticker-label">LATEST</span>
+              <span className="ticker-label">Latest</span>
               <div className="ticker-track">
                 {/* Rendered twice for a seamless loop; the duplicate is hidden from assistive tech. */}
                 {[0, 1].map((copy) =>
@@ -37,33 +51,16 @@ export default async function TvLayout({ children }: { children: React.ReactNode
             </div>
           </div>
         )}
-        <div className="header-row">
-          <Logo href="/tv" sub="TV" label="Eye TV home" />
-          <NavLinks />
-          <div className="header-actions">
-            <Link className="search-pill" href="/tv/archive" aria-label="Search Eye TV">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.6" y2="16.6" />
-              </svg>
-              <span>Search Eye TV</span>
-            </Link>
-          </div>
-        </div>
       </header>
 
       <main id="main">{children}</main>
 
       <footer className="site">
-        <div className="fdots" />
         <div className="wrap">
-          <div className="footer-values" aria-hidden="true">
-            PEOPLE <span>|</span> STORIES <span>|</span> ACCOUNTABILITY
-          </div>
           <div className="footer-grid">
             <div>
               <Logo href="/tv" sub="TV" label="Eye TV home" />
-              <p style={{ maxWidth: '36ch', margin: '12px 0 0' }}>
+              <p className="footer-about">
                 The video newsroom of Eye Media Group: reports, live coverage and programmes from Lagos. Truth, for a more informed
                 tomorrow.
               </p>
@@ -101,6 +98,7 @@ export default async function TvLayout({ children }: { children: React.ReactNode
           </div>
         </div>
       </footer>
-    </>
+      <TabBar />
+    </div>
   )
 }

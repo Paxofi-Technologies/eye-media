@@ -12,6 +12,7 @@ import { can } from '@/lib/rbac'
 
 export const metadata: Metadata = { title: 'Channel schedule' }
 
+const longDay = (d: Date) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }).format(d)
 const DAY = 24 * 60 * 60_000
 
 export default async function ChannelAdminPage({ searchParams }: { searchParams: Promise<{ date?: string; q?: string; notice?: string; error?: string }> }) {
@@ -20,7 +21,9 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
     return <Restricted title="Not available for your role">Ask an editor or media manager to schedule the Eye TV channel.</Restricted>
   }
   const sp = await searchParams
-  const today = lagosDateString(new Date())
+  const at = new Date()
+  const now = at.getTime()
+  const today = lagosDateString(at)
   const date = sp.date && lagosDateToStart(sp.date) ? sp.date : today
   const dayStart = lagosDateToStart(date)!
   const q = (sp.q ?? '').slice(0, 80)
@@ -71,30 +74,71 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
       {sp.notice && <div className="alert alert-success" role="status">{sp.notice.slice(0, 300)}</div>}
       {sp.error && <div className="alert alert-error" role="alert">{sp.error.slice(0, 300)}</div>}
 
-      <div className="action-row" style={{ gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        <Link className="btn btn-ghost btn-sm" href={`/admin/channel?date=${prev}`}>
-          ← {prev}
+      <div className="day-nav">
+        <Link className="btn btn-ghost arrow" href={`/admin/channel?date=${prev}`} aria-label="Previous day">
+          ←
         </Link>
-        <form method="get" action="/admin/channel" className="action-row" style={{ gap: 6 }}>
-          <label className="visually-hidden" htmlFor="ch-date">Date</label>
-          <input id="ch-date" type="date" name="date" defaultValue={date} />
-          <button className="btn btn-sm btn-ghost" type="submit">Go</button>
-        </form>
-        <Link className="btn btn-ghost btn-sm" href={`/admin/channel?date=${next}`}>
-          {next} →
+        <Link className="btn btn-ghost arrow" href={`/admin/channel?date=${next}`} aria-label="Next day">
+          →
         </Link>
+        <h2>
+          {longDay(dayStart)}
+          {date === today ? ', today' : ''}
+        </h2>
+        <span className="sum">
+          {slots.length} item{slots.length === 1 ? '' : 's'}, {hours} hours scheduled
+        </span>
         {date !== today && (
           <Link className="btn btn-ghost btn-sm" href="/admin/channel">
             Today
           </Link>
         )}
-        <strong style={{ marginLeft: 8 }}>{date}{date === today ? ' (today)' : ''} · {slots.length} item{slots.length === 1 ? '' : 's'} · {hours} h scheduled</strong>
+        <form method="get" action="/admin/channel">
+          <label className="visually-hidden" htmlFor="ch-date">Date</label>
+          <input id="ch-date" type="date" name="date" defaultValue={date} />
+          <button className="btn btn-sm btn-ghost" type="submit">Go</button>
+        </form>
       </div>
+
+      {slots.length > 0 && (
+        <div className="day-bar" aria-hidden="true">
+          <div className="day-bar-track">
+            {slots.map((s) => {
+              const title = (s.videoId ? videos.get(s.videoId)?.title : events.get(s.liveEventId ?? '')?.title) ?? 'Removed'
+              const from = Math.max(0, (s.startsAt.getTime() - dayStart.getTime()) / DAY)
+              const to = Math.min(1, (s.endsAt.getTime() - dayStart.getTime()) / DAY)
+              const onNow = s.startsAt.getTime() <= now && now < s.endsAt.getTime()
+              return (
+                <a
+                  key={s.id}
+                  href={`#slot-${s.id}`}
+                  tabIndex={-1}
+                  title={`${formatHm(s.startsAt)} ${title}`}
+                  className={s.kind === 'live_event' ? 'is-live' : onNow ? 'is-now' : undefined}
+                  style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
+                >
+                  {title}
+                </a>
+              )
+            })}
+            {date === today && (
+              <div className="day-bar-now" style={{ left: `${((now - dayStart.getTime()) / DAY) * 100}%` }}>
+                <span />
+              </div>
+            )}
+          </div>
+          <div className="day-bar-hours">
+            {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
+              <span key={h}>{String(h).padStart(2, '0')}:00</span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {warnings.length > 0 && (
         <div className="alert alert-info" role="status" data-testid="channel-warnings">
           <strong>Heads-up</strong>
-          <ul style={{ margin: '6px 0 0 18px' }}>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {warnings.map((w, i) => (
               <li key={i}>{w.message}</li>
             ))}
@@ -114,7 +158,6 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
                   <tr>
                     <th scope="col">Time (WAT)</th>
                     <th scope="col">Item</th>
-                    <th scope="col">Length</th>
                     <th scope="col">Actions</th>
                   </tr>
                 </thead>
@@ -125,11 +168,14 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
                     const warn = warningBySlot.get(s.id)
                     const spill = lagosDateString(new Date(s.endsAt.getTime() - 1)) !== lagosDateString(s.startsAt)
                     return (
-                      <tr key={s.id} data-testid="channel-slot">
+                      <tr key={s.id} id={`slot-${s.id}`} data-testid="channel-slot" className={s.startsAt.getTime() <= now && now < s.endsAt.getTime() ? 'slot-now' : undefined}>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {formatHm(s.startsAt)} – {formatHm(s.endsAt)}
                           {spill ? ' (+1d)' : ''}
-                          {s.pinned && <span className="cell-sub" title="Fixed start time"> · pinned</span>}
+                          <div className="cell-sub">
+                            {formatDuration(Math.round((s.endsAt.getTime() - s.startsAt.getTime()) / 1000))}
+                            {s.pinned && <span title="Fixed start time"> · pinned</span>}
+                          </div>
                         </td>
                         <td>
                           {s.kind === 'live_event' ? (
@@ -144,9 +190,8 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
                           )}
                           {warn && <div className="field-error" role="status">{warn}</div>}
                         </td>
-                        <td>{formatDuration(Math.round((s.endsAt.getTime() - s.startsAt.getTime()) / 1000))}</td>
                         <td>
-                          <div className="action-row" style={{ gap: 4, flexWrap: 'wrap' }}>
+                          <div className="slot-actions">
                             {s.kind === 'video' && !s.pinned && (
                               <>
                                 {(['up', 'down'] as const).map((dir) => (
@@ -161,11 +206,11 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
                                 ))}
                               </>
                             )}
-                            <form action={removeSlot} className="action-row" style={{ gap: 4 }}>
+                            <form action={removeSlot}>
                               <input type="hidden" name="date" value={date} />
                               <input type="hidden" name="id" value={s.id} />
-                              <label className="check" style={{ fontSize: '0.75rem' }}>
-                                <input type="checkbox" name="closeGap" defaultChecked /> close gap
+                              <label className="check">
+                                <input type="checkbox" name="closeGap" defaultChecked /> Close gap
                               </label>
                               <button className="btn btn-sm btn-ghost" type="submit">Remove</button>
                             </form>

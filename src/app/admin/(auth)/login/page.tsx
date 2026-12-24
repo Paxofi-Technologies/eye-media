@@ -15,8 +15,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams
   return (
     <div className="login-wrap">
+      <div className="login-side">
+        <Logo href="/tv" sub="TV Studio" label="Eye TV home" />
+        <p>The control room for Eye TV.</p>
+      </div>
       <div className="login-card">
-        <Logo href="/tv" sub="ADMIN" label="Eye TV home" />
         <h1>Staff sign-in</h1>
         <p>For Eye Media editors, moderators and producers.</p>
         <LoginForm next={safeNext(next)} />

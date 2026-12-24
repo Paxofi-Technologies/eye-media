@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { Ambient } from '@/components/tv/Ambient'
 import { Player } from '@/components/tv/Player'
 import { playbackForVideo } from '@/lib/playback-server'
 import { thumbnailFor } from '@/components/tv/Thumb'
@@ -64,9 +65,10 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <div className="wrap video-layout">
+        <Ambient source={playbackForVideo(video, { preview: false })} />
         <article>
           <Player source={playbackForVideo(video, { preview: false })} title={video.title} />
-          <div className="meta-row" style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="meta-row" style={{ marginTop: 22 }}>
             {video.categoryName && (
               <Link className="badge badge-cat" href={`/tv/archive?category=${video.categorySlug}&range=all`}>
                 {video.categoryName}

@@ -45,13 +45,12 @@ export default async function ChannelSettingsPage({ searchParams }: { searchPara
           {items.length === 0 ? (
             <p className="field-hint">Empty: gaps would show a plain screen. Add at least one cleared video.</p>
           ) : (
-            <ol style={{ paddingLeft: 18 }}>
+            <ol className="fallback-list">
               {items.map((it) => {
                 const v = videos.get(it.videoId)
                 const p = v ? videoPlayability(v, new Date()) : null
                 return (
-                  <li key={it.id} style={{ marginBottom: 8 }} data-testid="fallback-item">
-                    <div className="action-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <li key={it.id} data-testid="fallback-item">
                       <span>
                         {v?.title ?? 'Removed video'} ({formatDuration(v?.durationSeconds)})
                       </span>
@@ -67,7 +66,6 @@ export default async function ChannelSettingsPage({ searchParams }: { searchPara
                         <input type="hidden" name="id" value={it.id} />
                         <button className="btn btn-sm btn-ghost" type="submit">Remove</button>
                       </form>
-                    </div>
                   </li>
                 )
               })}
