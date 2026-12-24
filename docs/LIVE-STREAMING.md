@@ -25,6 +25,19 @@ Stream keys are held by Mux. Eye TV never stores them; editors can reveal a key 
 6. **Ending:** press **End stream** in Eye TV, or just stop the encoder: after the reconnect window the event ends by itself. The public link is removed and the recording stays private.
 7. A few minutes later press **Create replay** to make a draft archive video from the recording. An editor publishes it through the normal review.
 
+## Names and headlines on screen (lower thirds)
+On the event's own page in the admin area, section **Lower thirds**:
+1. **Before the event:** type each guest's name and title, and any headlines, and press **Save for later**.
+2. **On air:** press **Show** next to the one you need, and **Hide** when you are done. Or set it to leave by itself after 8 to 60 seconds.
+3. **Timing:** watch the *Broadcast* picture on that page, not the camera. The picture reaches viewers a little late, and so does that preview. Show the name when the person appears *there*.
+4. **Spelling mistake?** Press **Edit**, correct it, **Save correction**.
+
+Ending the event takes everything off. The Eye TV logo with *LIVE* shows by itself (settings: *On-air graphics*).
+
+**Copies on YouTube or Facebook** do not carry these graphics. Add the logo and names in your streaming software (such as OBS) if you need them there.
+
+**Stamping the logo into the video:** *On-air graphics → Stamp it into new live streams* asks Mux to put the logo into the picture itself. It then shows everywhere on Eye TV, including iPhone full screen, and **stays in the recording for good**. It applies to events created after you turn it on. Test it on a trial event first.
+
 ## Election-day checklist
 - One event per location, each with its own key. Do not share keys between locations.
 - Test every encoder **on the real mobile network** the day before. Prefer a wired or good 4G/5G connection and a spare SIM from another network.

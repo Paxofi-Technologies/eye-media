@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export function EyeGlyph() {
   return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <svg viewBox="0 -4 48 48" fill="none" aria-hidden="true">
       <path
         d="M4 24C10 12 18 7 24 7C30 7 38 12 44 24C38 30 30 33 24 33C18 33 10 30 4 24Z"
         stroke="#fff"

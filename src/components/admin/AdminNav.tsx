@@ -5,6 +5,12 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 
 const ICONS: Record<string, React.ReactNode> = {
+  graphics: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M6.5 15.5h7M6.5 12.5h4M17 8h.01" />
+    </>
+  ),
   queue: (
     <>
       <path d="M9 11l3 3L22 4" />

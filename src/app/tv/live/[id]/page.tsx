@@ -60,7 +60,7 @@ export default async function LiveEventPage({ params }: { params: Promise<{ id: 
                 </p>
               </div>
             ) : playback.kind !== 'none' ? (
-              <Player source={playback} title={event.title} live={phase === 'live'} />
+              <Player source={playback} title={event.title} live={phase === 'live'} onAir={phase === 'live' ? { eventId: event.id } : undefined} />
             ) : (
               <div className="empty-state off-air">
                 <h2>{phase === 'ended' ? 'This broadcast has ended' : 'Not on air yet'}</h2>

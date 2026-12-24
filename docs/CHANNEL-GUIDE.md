@@ -49,5 +49,28 @@ To take a video off the air quickly: open it and press **Withdraw from the chann
 
 **No personal data:** the player uses a random number made for that tab, held only in the server's memory for a minute to avoid counting someone twice. The database stores counts per programme per minute and nothing else: no IP address, device or account.
 
+## 6. On-air graphics: logo and lower thirds
+**Admin → On-air graphics** (admins, editors and media managers).
+
+**On the channel by itself:** the Eye TV logo, and *Now playing / Up next* for about 12 seconds when a programme starts (or when a viewer joins).
+
+**Breaking news or a name on the channel:**
+1. Under *New lower third* choose **Name**, **Headline** or **Breaking news** and type the wording. The small screen shows how it will look.
+2. For breaking news, the second box is the moving line at the bottom. Separate items with a semicolon (;).
+3. Choose how long it stays, then press **Show now**, or **Save for later** to keep it in the list.
+4. Press **Hide** to take it off. Showing another one replaces the first.
+5. To fix a mistake, press **Edit**, correct it and **Save correction**. It changes on viewers' screens without being hidden.
+
+Viewers see a change within about 5 to 10 seconds. With a very large audience it can take up to 30 seconds. Everything shown or hidden is recorded in *Audit & History*.
+
+**The logo:** on the same page, set its look, corner, size and strength, or switch it off. This applies to the channel and all live events.
+
+**Good to know**
+- Lower thirds for a live event are on that event's own page (see the *Live streaming guide*). If the channel is carrying the event, they show there too.
+- **iPhone:** in Apple's full-screen player the logo and lower thirds are hidden. The **Fill screen** button on the picture keeps them.
+- The graphics are not part of the video: copies sent to YouTube or Facebook, and videos in the archive, do not have them.
+
 ## Deploying this release
+**This release (new look and on-air graphics)** applies migration `0014`: a new table for lower thirds and a few new settings columns. It only adds; existing content is not changed. After the restart the logo shows on the channel and live events straight away. If you go back to the previous release, the added table and columns do no harm.
+
 **Back up the database first** (cPanel deployment guide, Part B step 0), then upload and restart as usual. On start the app applies migration `0012` (a new `channel_viewing` table for audience figures; nothing else changes) and, on older installs, migration `0010`: it converts the older tables to the modern MySQL table type (InnoDB) and to full Unicode (utf8mb4), so text such as arrows, accents and emoji is stored correctly from now on. Text that was already saved as `?` stays as `?`. On a small database this takes seconds. If the site does not come back, follow *Roll back* in Part B and send `stderr.log`.
