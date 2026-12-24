@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import '@/styles/public.css'
-import { Logo } from '@/components/Logo'
+import { BrandProvider, Logo } from '@/components/Logo'
+import { getBrand } from '@/lib/brand'
 import { TabBar } from '@/components/tv/TabBar'
 import { NavLinks } from '@/components/tv/NavLinks'
 import { getLatest } from '@/lib/tv'
@@ -8,9 +9,10 @@ import { getLatest } from '@/lib/tv'
 export const dynamic = 'force-dynamic'
 
 export default async function TvLayout({ children }: { children: React.ReactNode }) {
-  const headlines = await getLatest(6)
+  const [headlines, brand] = await Promise.all([getLatest(6), getBrand()])
 
   return (
+    <BrandProvider value={brand}>
     <div className="tv-site">
       <a className="skip-link" href="#main">
         Skip to content
@@ -100,5 +102,6 @@ export default async function TvLayout({ children }: { children: React.ReactNode
       </footer>
       <TabBar />
     </div>
+    </BrandProvider>
   )
 }

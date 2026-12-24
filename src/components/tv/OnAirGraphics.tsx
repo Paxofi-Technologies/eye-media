@@ -1,16 +1,23 @@
 import { EyeGlyph } from '@/components/Logo'
-import { tickerItems, type LogoSettings } from '@/lib/on-air'
+import { logoWidthPerSize, tickerItems, type LogoSettings } from '@/lib/on-air'
 
 /** The Eye TV logo in the corner of the picture. */
 export function LogoBug({ logo, live, raised }: { logo: LogoSettings; live: boolean; raised?: boolean }) {
   return (
     <div className="oa-bug" data-look={logo.look} data-corner={logo.corner} data-raised={raised || undefined} style={{ '--oa-size': logo.size / 10, opacity: logo.opacity / 100 } as React.CSSProperties} data-testid="oa-logo">
-      <span className="oa-tile">
-        <EyeGlyph />
-      </span>
-      <b>
-        EYE <i>TV</i>
-      </b>
+      {logo.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo.image.url} alt="" style={{ width: `${logoWidthPerSize(logo.image) * 10}em` }} />
+      ) : (
+        <>
+          <span className="oa-tile">
+            <EyeGlyph />
+          </span>
+          <b>
+            EYE <i>TV</i>
+          </b>
+        </>
+      )}
       {live && <span className="oa-live">LIVE</span>}
     </div>
   )

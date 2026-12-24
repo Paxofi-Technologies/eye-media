@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { db, schema } from '@/db'
 import { recordAudit } from '@/lib/audit'
 import { authorize } from '@/lib/auth'
+import { getBrand, readUpload, removeBrandImage, saveBrandImage } from '@/lib/brand'
 import { getChannel } from '@/lib/channel'
 import { CHANNEL_SCOPE, KIND_LABELS, graphicSchema, isOnAir, logoSchema } from '@/lib/on-air'
 import { revalidatePath } from '@/lib/revalidate'
@@ -128,4 +129,27 @@ export async function saveLogo(_prev: OnAirResult, form: FormData): Promise<OnAi
   await recordAudit(user, 'graphics.settings', { type: 'channel', id: channel.id, label: channel.name }, `Logo ${v.logoOn ? `on, ${v.logoLook}, ${v.logoCorner}, size ${v.logoSize}, strength ${v.logoOpacity}%` : 'off'}; now/next ${v.autoNowNext ? 'automatic' : 'off'}; stamped into new live streams: ${v.burnLogo ? 'yes' : 'no'}`)
   revalidatePath('/admin/on-air')
   return done('Saved. Viewers see the change within a few seconds.')
+}
+
+/** Replaces the Eye TV logo or the small symbol, or goes back to the built-in one (intent "remove"). */
+export async function saveBrand(_prev: OnAirResult, form: FormData): Promise<OnAirResult> {
+  const user = await authorize('channel.manage')
+  const kind = z.enum(['logo', 'symbol']).safeParse(form.get('kind'))
+  if (!kind.success) return fail('Choose which image to change.')
+  const name = kind.data === 'logo' ? 'Logo' : 'Symbol'
+  const subject = { type: 'brand', id: kind.data, label: `Eye TV ${kind.data}` }
+
+  if (form.get('intent') === 'remove') {
+    if (!(await getBrand())[kind.data]) return done(`${name}: the built-in one is already in use.`)
+    await removeBrandImage(kind.data)
+    await recordAudit(user, 'graphics.logo', subject, `${name}: back to the built-in one`)
+    revalidatePath('/', 'layout')
+    return done(`${name}: the built-in one is back.`)
+  }
+  const image = await readUpload(form.get('image'))
+  if ('error' in image) return fail(image.error)
+  await saveBrandImage(kind.data, image)
+  await recordAudit(user, 'graphics.logo', subject, `${name}: new image, ${image.width} × ${image.height}`)
+  revalidatePath('/', 'layout')
+  return done(`${name} replaced. Viewers see it within a few seconds; open pages show it in the menu after a reload.`)
 }

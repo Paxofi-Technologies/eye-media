@@ -36,7 +36,7 @@ Ending the event takes everything off. The Eye TV logo with *LIVE* shows by itse
 
 **Copies on YouTube or Facebook** do not carry these graphics. Add the logo and names in your streaming software (such as OBS) if you need them there.
 
-**Stamping the logo into the video:** *On-air graphics → Stamp it into new live streams* asks Mux to put the logo into the picture itself. It then shows everywhere on Eye TV, including iPhone full screen, and **stays in the recording for good**. It applies to events created after you turn it on. Test it on a trial event first.
+**Stamping the logo into the video:** *On-air graphics → Stamp it into new live streams* asks Mux to put the logo into the picture itself. It then shows everywhere on Eye TV, including iPhone full screen, and **stays in the recording for good**. It applies to streams created after you turn it on. If you upload a new logo later, those streams use it from their next broadcast. Test it on a trial event first.
 
 ## Election-day checklist
 - One event per location, each with its own key. Do not share keys between locations.

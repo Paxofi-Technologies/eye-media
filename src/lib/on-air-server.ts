@@ -3,22 +3,24 @@ import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import type { OnAirGraphic } from '@/db/schema'
 import { getChannel } from './channel'
+import { STAMP_PATH, getBrand } from './brand'
 import { cached } from './data-cache'
 import { muxReady, type LogoOverlay } from './mux'
-import { CHANNEL_SCOPE, MIN_POLL_MS, isOnAir, kickerFor, nextPollMs, type LogoSettings, type OnAirState, type PublicGraphic } from './on-air'
+import { CHANNEL_SCOPE, MIN_POLL_MS, isOnAir, kickerFor, logoWidthPerSize, nextPollMs, type BrandImage, type LogoSettings, type OnAirState, type PublicGraphic } from './on-air'
 import { isHttps, siteUrl } from './site'
 
 /** Everything on air in one read, shared by all viewers for 2 seconds; staff changes clear it at once. */
 const loadOnAir = cached('on-air', 2_000, async () => {
-  const [channel, shown, live] = await Promise.all([
+  const [channel, brand, shown, live] = await Promise.all([
     getChannel(),
+    getBrand(),
     db.select().from(schema.onAirGraphics).where(isNotNull(schema.onAirGraphics.shownAt)),
     db
       .select({ id: schema.liveEvents.id, city: schema.liveEvents.city, logoBurned: schema.liveEvents.logoBurned })
       .from(schema.liveEvents)
       .where(eq(schema.liveEvents.status, 'live')),
   ])
-  return { channel, shown, live: new Map(live.map((e) => [e.id, e])) }
+  return { channel, brand, shown, live: new Map(live.map((e) => [e.id, e])) }
 })
 
 const g = globalThis as unknown as { eyeOnAirPoll?: { since: number; hits: number; pollMs: number } }
@@ -35,8 +37,8 @@ function pollInterval(now: number): number {
   return s.pollMs
 }
 
-export const logoOf = (c: { logoOn: boolean; logoLook: LogoSettings['look']; logoCorner: LogoSettings['corner']; logoSize: number; logoOpacity: number }): LogoSettings | null =>
-  c.logoOn ? { look: c.logoLook, corner: c.logoCorner, size: c.logoSize, opacity: c.logoOpacity } : null
+export const logoOf = (c: { logoOn: boolean; logoLook: LogoSettings['look']; logoCorner: LogoSettings['corner']; logoSize: number; logoOpacity: number }, image: BrandImage | null): LogoSettings | null =>
+  c.logoOn ? { look: c.logoLook, corner: c.logoCorner, size: c.logoSize, opacity: c.logoOpacity, image } : null
 
 /**
  * What to draw over a player. `eventId` is the live event being watched; `channel` means the Eye TV channel.
@@ -44,7 +46,7 @@ export const logoOf = (c: { logoOn: boolean; logoLook: LogoSettings['look']; log
  * is not on air are never returned: they may be unpublished preparation.
  */
 export async function getOnAir(target: { channel: boolean; eventId: string | null }): Promise<OnAirState> {
-  const { channel, shown, live } = await loadOnAir()
+  const { channel, brand, shown, live } = await loadOnAir()
   const now = Date.now()
   const event = target.eventId ? (live.get(target.eventId) ?? null) : null
   const pick = (scope: string): PublicGraphic | null => {
@@ -56,7 +58,7 @@ export async function getOnAir(target: { channel: boolean; eventId: string | nul
   return {
     serverTime: now,
     pollMs: pollInterval(now),
-    logo: event?.logoBurned ? null : logoOf(channel),
+    logo: event?.logoBurned ? null : logoOf(channel, brand.logo),
     autoNowNext: channel.autoNowNext,
     graphic: (target.channel ? pick(CHANNEL_SCOPE) : null) ?? (event ? pick(event.id) : null),
   }
@@ -75,15 +77,13 @@ export async function clearGraphics(...scopes: string[]): Promise<void> {
     .where(and(inArray(schema.onAirGraphics.scope, scopes), isNotNull(schema.onAirGraphics.shownAt)))
 }
 
-/** Width of /on-air/logo-*.png relative to the picture, so the stamped logo matches the drawn one (.oa-bug in base.css; build-logo-png.mjs prints it). */
-const BURN_WIDTH_PER_SIZE = 0.75
-
 /** Mux must be able to fetch the image from this site (the test suite uses a stand-in Mux). */
 export const canBurnLogo = () => muxReady() && (isHttps() || Boolean(process.env.MUX_API_BASE))
 
 /** Logo for Mux to stamp into a new live stream, or null when that is off. */
 export async function burnedLogo(): Promise<LogoOverlay | null> {
-  const c = await getChannel()
+  const [c, brand] = await Promise.all([getChannel(), getBrand()])
   if (!c.burnLogo || !c.logoOn || !canBurnLogo()) return null
-  return { url: `${siteUrl()}/on-air/logo-${c.logoLook}.png`, corner: c.logoCorner, widthPercent: Math.round(c.logoSize * BURN_WIDTH_PER_SIZE), opacity: c.logoOpacity }
+  // One fixed address: Mux fetches it at the start of each broadcast, so a stream prepared earlier gets the current logo.
+  return { url: siteUrl() + STAMP_PATH, corner: c.logoCorner, widthPercent: Math.round(c.logoSize * logoWidthPerSize(brand.logo)), opacity: c.logoOpacity }
 }

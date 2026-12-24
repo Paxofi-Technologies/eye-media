@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import '@/styles/admin.css'
 import { AdminNav, type NavItem } from '@/components/admin/AdminNav'
-import { Logo } from '@/components/Logo'
+import { BrandProvider, Logo } from '@/components/Logo'
+import { getBrand } from '@/lib/brand'
 import { getQueueCount } from '@/lib/admin'
 import { requireStaff } from '@/lib/auth'
 import { initials } from '@/lib/format'
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff()
-  const queueCount = can(user.role, 'queue.view') ? await getQueueCount() : 0
+  const [queueCount, brand] = await Promise.all([can(user.role, 'queue.view') ? getQueueCount() : 0, getBrand()])
 
   const items: NavItem[] = [
     { href: '/admin', label: 'Moderation Queue', icon: 'queue', group: 'Newsroom', badge: queueCount },
@@ -29,6 +30,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   if (can(user.role, 'users.manage')) items.push({ href: '/admin/system', label: 'System check', icon: 'system', group: 'Administration' })
 
   return (
+    <BrandProvider value={brand}>
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <Logo href="/admin" sub="TV Studio" label="Eye TV admin home" />
@@ -60,5 +62,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         {children}
       </main>
     </div>
+    </BrandProvider>
   )
 }

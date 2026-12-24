@@ -27,6 +27,8 @@ const id = () => char('id', { length: 36 }).primaryKey().$defaultFn(() => random
 const ref = (name: string) => char(name, { length: 36 })
 const ts = (name: string) => datetime(name, { mode: 'date', fsp: 3 })
 const now = () => new Date()
+/** Up to 16 MB; the app allows far less. */
+const mediumblob = customType<{ data: Buffer }>({ dataType: () => 'mediumblob' })
 
 const jsonText = <T>(name: string) =>
   customType<{ data: T; driverData: string }>({
@@ -443,6 +445,17 @@ export const onAirGraphics = mysqlTable(
   },
   (t) => [index('on_air_graphics_scope_idx').on(t.scope, t.createdAt), index('on_air_graphics_shown_idx').on(t.shownAt)],
 )
+
+/** Images uploaded by staff in place of the built-in Eye TV logo (D26). At most one row per kind. */
+export const brandImages = mysqlTable('brand_images', {
+  kind: mysqlEnum('kind', ['logo', 'symbol']).primaryKey(),
+  data: mediumblob('data').notNull(),
+  // First part of the SHA-256; makes the public address change with the picture.
+  hash: char('hash', { length: 16 }).notNull(),
+  width: int('width').notNull(),
+  height: int('height').notNull(),
+  updatedAt: ts('updated_at').notNull().$defaultFn(now),
+})
 
 export type OnAirGraphic = typeof onAirGraphics.$inferSelect
 export type Channel = typeof channels.$inferSelect

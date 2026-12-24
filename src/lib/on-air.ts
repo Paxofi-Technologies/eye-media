@@ -10,7 +10,19 @@ export type GraphicKind = (typeof KINDS)[number]
 export type Corner = 'tl' | 'tr' | 'br'
 export const CHANNEL_SCOPE = 'channel'
 
-export type LogoSettings = { look: 'colour' | 'white'; corner: Corner; size: number; opacity: number }
+/** An uploaded picture used in place of the built-in one (D26). */
+export type BrandImage = { url: string; width: number; height: number }
+export type Brand = { logo: BrandImage | null; symbol: BrandImage | null }
+
+/**
+ * Logo width on the picture, in % of the picture's width for each step of the size setting. The built-in logo
+ * (three times as wide as high) gives 0.75; other shapes get the same area, so square logos are not tiny and
+ * long ones do not cross the screen.
+ */
+export const logoWidthPerSize = (image: { width: number; height: number } | null) =>
+  image ? Math.min(1.1, Math.sqrt(0.1875 * (image.width / image.height))) : 0.75
+
+export type LogoSettings = { look: 'colour' | 'white'; corner: Corner; size: number; opacity: number; image: BrandImage | null }
 export type PublicGraphic = { id: string; kind: GraphicKind; kicker: string; line1: string; line2: string | null; hideAt: number | null }
 export type OnAirState = {
   serverTime: number

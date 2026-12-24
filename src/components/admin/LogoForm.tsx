@@ -2,12 +2,13 @@
 
 import { startTransition, useActionState, useState } from 'react'
 import { saveLogo, type OnAirResult } from '@/app/admin/on-air-actions'
+import type { BrandImage } from '@/lib/on-air'
 import { LogoBug } from '@/components/tv/OnAirGraphics'
 
 type Settings = { logoOn: boolean; logoLook: 'colour' | 'white'; logoCorner: 'tl' | 'tr' | 'br'; logoSize: number; logoOpacity: number; autoNowNext: boolean; burnLogo: boolean }
 
 /** The Eye TV logo on the picture, for the channel and every live event. */
-export function LogoForm({ initial, canBurn }: { initial: Settings; canBurn: boolean }) {
+export function LogoForm({ initial, canBurn, image }: { initial: Settings; canBurn: boolean; image: BrandImage | null }) {
   const [state, action, pending] = useActionState<OnAirResult, FormData>(saveLogo, { ok: false, message: null })
   const [v, setV] = useState(initial)
   const set = <K extends keyof Settings>(k: K, value: Settings[K]) => setV({ ...v, [k]: value })
@@ -23,9 +24,9 @@ export function LogoForm({ initial, canBurn }: { initial: Settings; canBurn: boo
         startTransition(() => action(data))
       }}
     >
-      <h2 id="logo-h">Eye TV logo</h2>
+      <h2 id="logo-h">Logo on the picture</h2>
       <div className="oa-monitor">
-        <div className="oa-frame">{v.logoOn && <LogoBug logo={{ look: v.logoLook, corner: v.logoCorner, size: v.logoSize, opacity: v.logoOpacity }} live={false} />}</div>
+        <div className="oa-frame">{v.logoOn && <LogoBug logo={{ look: v.logoLook, corner: v.logoCorner, size: v.logoSize, opacity: v.logoOpacity, image }} live={false} />}</div>
       </div>
       {state.message && (
         <div className={`alert ${state.ok ? 'alert-success' : 'alert-error'}`} role="status">
@@ -35,7 +36,7 @@ export function LogoForm({ initial, canBurn }: { initial: Settings; canBurn: boo
       <label className="check">
         <input type="checkbox" name="logoOn" checked={v.logoOn} onChange={(e) => set('logoOn', e.target.checked)} /> Show the logo on the picture
       </label>
-      <div className="field">
+      <div className="field" hidden={Boolean(image)}>
         <label className="label" htmlFor="logoLook">Look</label>
         <select id="logoLook" name="logoLook" value={v.logoLook} onChange={(e) => set('logoLook', e.target.value as Settings['logoLook'])}>
           <option value="colour">Full colour</option>
