@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EyeGlyph } from '@/components/Logo'
 import { councilPath, findCouncil } from '@/lib/councils'
 import { formatLagos } from '@/lib/format'
 import { STATUS_LABEL } from '@/lib/report-validation'
@@ -15,6 +16,11 @@ function excerpt(s: string, max = 180): string {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
 }
 
+/** The category name without its examples in brackets, for tight places. */
+export function shortCategory(name: string): string {
+  return name.replace(/\s*\(.*\)$/, '')
+}
+
 /** Public reports, newest first. */
 export function FeedList({ items, showCouncil = true }: { items: FeedItem[]; showCouncil?: boolean }) {
   return (
@@ -23,10 +29,16 @@ export function FeedList({ items, showCouncil = true }: { items: FeedItem[]; sho
         const c = findCouncil(r.state, r.council)
         return (
           <li key={r.reference} className="feed-item">
-            {r.photo && <img src={`/api/media/${r.photo}`} alt="" loading="lazy" className="feed-thumb" />}
+            {r.photo ? (
+              <img src={`/api/media/${r.photo}`} alt="" loading="lazy" className="feed-thumb" />
+            ) : (
+              <div className="feed-thumb feed-nophoto" aria-hidden="true">
+                <EyeGlyph />
+              </div>
+            )}
+            <span className="feed-tag">{shortCategory(r.category)}</span>
             <div className="feed-body">
               <div className="feed-meta">
-                <span>{r.category}</span>
                 {showCouncil && c ? (
                   <Link href={councilPath(c)}>{`${c.name}, ${r.state}`}</Link>
                 ) : (

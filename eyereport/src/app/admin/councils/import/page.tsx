@@ -11,7 +11,7 @@ export default async function ImportPage() {
   return (
     <>
       <p style={{ margin: '0 0 12px' }}>
-        <Link href="/admin/councils">← Council figures</Link>
+        <Link className="back-link" href="/admin/councils">← Council figures</Link>
       </p>
       <h1>Import council figures</h1>
       <p className="lead">

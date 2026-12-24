@@ -41,7 +41,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <article className="wrap narrow section-pad" data-testid="public-project">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href="/projects">← All projects</Link>
+        <Link className="back-link" href="/projects">← All projects</Link>
       </p>
       {msg === 'update_sent' && (
         <div className="alert alert-success" role="status" data-testid="notice">
@@ -55,7 +55,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {x.progressAt && <span>as seen on {formatLagos(x.progressAt)}</span>}
         <span>{x.reference}</span>
       </p>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{x.description}</p>
+      <p className="lede">{x.description}</p>
 
       <dl className="details" style={{ marginTop: 20 }}>
         <div>

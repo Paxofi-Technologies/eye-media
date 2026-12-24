@@ -55,7 +55,7 @@ export default async function StaffProjectPage({ params, searchParams }: { param
   return (
     <>
       <p style={{ margin: '0 0 12px' }}>
-        <Link href="/admin/projects">← Projects</Link>
+        <Link className="back-link" href="/admin/projects">← Projects</Link>
       </p>
       {notice && (
         <div className={`alert alert-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} data-testid="notice">

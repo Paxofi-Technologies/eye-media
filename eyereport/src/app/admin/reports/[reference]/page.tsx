@@ -85,7 +85,7 @@ export default async function StaffReportPage({ params, searchParams }: { params
   return (
     <>
       <p style={{ margin: '0 0 12px' }}>
-        <Link href="/admin">← Review queue</Link>
+        <Link className="back-link" href="/admin">← Review queue</Link>
       </p>
       {notice && (
         <div className={`alert alert-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} data-testid="notice">

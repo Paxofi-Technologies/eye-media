@@ -11,7 +11,6 @@ export default async function MapPage() {
     <div className="wrap section-pad">
       <div className="dash-head" style={{ paddingTop: 0 }}>
         <div>
-          <p className="kicker">EyeReport</p>
           <h1>Map of reports</h1>
           <p>Each dot shows the area of a published report (to about 1 km), never the exact spot. Reports sent without a precise location are only in the list.</p>
         </div>

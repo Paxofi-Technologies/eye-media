@@ -38,7 +38,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   return (
     <div className="wrap narrow section-pad">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href="/dashboard">← My reports</Link>
+        <Link className="back-link" href="/dashboard">← My reports</Link>
       </p>
       {sent === '1' && (
         <div className="alert alert-success" role="status" data-testid="sent">

@@ -5,13 +5,13 @@ export function EyeGlyph() {
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <path
         d="M4 24C10 12 18 7 24 7C30 7 38 12 44 24C38 30 30 33 24 33C18 33 10 30 4 24Z"
-        stroke="#fff"
+        stroke="currentColor"
         strokeWidth="2.6"
         strokeLinejoin="round"
       />
       <path
         d="M24 15C20 15 17 18 18.5 21.5C19.5 24 22 24.5 22 22.5C22 21 20.5 21 20.5 22.5C20.5 25 24 26 26 23.5"
-        stroke="#fff"
+        stroke="currentColor"
         strokeWidth="2.2"
         strokeLinecap="round"
         fill="none"

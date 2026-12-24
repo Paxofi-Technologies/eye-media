@@ -10,7 +10,6 @@ export default async function CouncilsPage() {
   const counts = await stateCounts()
   return (
     <div className="wrap section-pad">
-      <p className="kicker">EyeReport</p>
       <h1>Local governments</h1>
       <p style={{ maxWidth: 680 }}>
         Every one of Nigeria&apos;s 774 local government areas, and Lagos&apos;s 37 local council development areas, has a page with what people
