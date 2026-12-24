@@ -5,7 +5,8 @@ import { formatDistance, isPreciseLocation, mapZoomFor } from '@/lib/location'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AUDIT_LABELS, recordAudit } from '@/lib/audit'
-import { formatLagos } from '@/lib/format'
+import { formatLagos, formatLagosDate } from '@/lib/format'
+import { rejectedDeleteAfter } from '@/lib/retention'
 import { availableActions, RULES, type ModerationAction } from '@/lib/moderation'
 import { can } from '@/lib/rbac'
 import { STATUS_LABEL } from '@/lib/report-validation'
@@ -105,6 +106,13 @@ export default async function StaffReportPage({ params, searchParams }: { params
           {STATUS_LABEL[report.status]}
         </span>
       </div>
+
+      {report.status === 'rejected' && (
+        <div className="alert alert-info" data-testid="delete-date">
+          Rejected reports are deleted a year after the decision. This one will be deleted, with its photos, videos and messages, on{' '}
+          <strong>{formatLagosDate(rejectedDeleteAfter(report.reviewedAt ?? report.updatedAt))}</strong> unless it is reopened.
+        </div>
+      )}
 
       <div className="mod-grid">
         <div>

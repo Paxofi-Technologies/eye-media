@@ -8,7 +8,8 @@ import { PUBLIC_STATUSES } from '@/lib/moderation'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireCitizen } from '@/lib/citizen-auth'
-import { formatLagos } from '@/lib/format'
+import { formatLagos, formatLagosDate } from '@/lib/format'
+import { rejectedDeleteAfter } from '@/lib/retention'
 import { STATUS_HELP, STATUS_LABEL } from '@/lib/report-validation'
 import { myReport } from '@/lib/reports'
 import { citizenMessages } from '@/lib/staff-reports'
@@ -64,6 +65,9 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
       <div className="alert alert-info" data-testid="status-help">
         {STATUS_HELP[report.status]}
+        {report.status === 'rejected' && (
+          <span data-testid="delete-date"> It will be deleted, with its photos and videos, on {formatLagosDate(rejectedDeleteAfter(report.reviewedAt ?? report.updatedAt))}.</span>
+        )}
         {report.statusMessage && messages.length === 0 && (
           <>
             <br />

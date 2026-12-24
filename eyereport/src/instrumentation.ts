@@ -3,10 +3,15 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   const g = globalThis as { __eyeReportCleanup?: NodeJS.Timeout }
   if (g.__eyeReportCleanup) return
-  const { removeAbandonedUploads } = await import('./lib/cleanup-server')
-  const run = () => void removeAbandonedUploads().catch((e) => console.error('[cleanup] failed', e instanceof Error ? e.message : e))
-  setTimeout(run, 2 * 60_000).unref()
-  g.__eyeReportCleanup = setInterval(run, 60 * 60_000)
+  const { removeAbandonedUploads, removeExpiredRejectedReports } = await import('./lib/cleanup-server')
+  const run = () =>
+    void removeAbandonedUploads()
+      .then(() => removeExpiredRejectedReports())
+      .catch((e) => console.error('[cleanup] failed', e instanceof Error ? e.message : e))
+  // CLEANUP_JOB_INTERVAL_MS is for the tests only.
+  const cleanupEvery = Number(process.env.CLEANUP_JOB_INTERVAL_MS) || 60 * 60_000
+  setTimeout(run, Math.min(2 * 60_000, cleanupEvery)).unref()
+  g.__eyeReportCleanup = setInterval(run, cleanupEvery)
   g.__eyeReportCleanup.unref()
 
   // Eye TV hand-off (D47): sends published report videos and retries. Does nothing until it is set up.

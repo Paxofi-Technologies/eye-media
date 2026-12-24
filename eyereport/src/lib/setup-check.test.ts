@@ -87,6 +87,7 @@ describe('checkSetup', () => {
     expect(level(good, 'EYE_REPORT_WEBHOOK_SECRET')?.note).toContain('https://reports.eyemedia.ng/api/integrations/eye-tv')
     expect(level({ ...good, EYE_TV_URL: 'https://webtv.eyemedia.ng/tv' }, 'EYE_TV_URL')?.level).toBe('error')
     expect(level({ ...good, EYETV_JOB_INTERVAL_MS: '1000' }, 'EYETV_JOB_INTERVAL_MS')?.level).toBe('error')
+    expect(level({ ...good, CLEANUP_JOB_INTERVAL_MS: '1000' }, 'CLEANUP_JOB_INTERVAL_MS')?.level).toBe('error')
     expect(JSON.stringify(checkSetup(good as unknown as NodeJS.ProcessEnv, databaseUrlProblem))).not.toContain('e'.repeat(64))
   })
   it('checks the R2 photo settings', () => {

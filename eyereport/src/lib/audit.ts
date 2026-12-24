@@ -17,6 +17,7 @@ export type AuditAction =
   | 'report.reporter_replied'
   | 'report.eyetv_sent'
   | 'report.eyetv_decision'
+  | 'report.deleted_retention'
   | 'settings.changed'
   | 'rating.comment_approved'
   | 'rating.comment_rejected'
@@ -48,6 +49,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   'report.reporter_replied': 'Reporter replied with more details',
   'report.eyetv_sent': 'Sent the video to Eye TV',
   'report.eyetv_decision': 'Eye TV editor decided',
+  'report.deleted_retention': 'Deleted: rejected more than a year ago',
   'report.start_review': 'Started review',
   'report.request_info': 'Asked the reporter for more details',
   'report.approve': 'Approved',
