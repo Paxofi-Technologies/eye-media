@@ -27,7 +27,7 @@ export default async function RatePage({ params }: { params: Promise<{ state: st
   return (
     <div className="wrap section-pad narrow">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href={councilPath(c)}>← {c.name}</Link>
+        <Link className="back-link" href={councilPath(c)}>← {c.name}</Link>
       </p>
       <p className="kicker">Rate · {monthLabel(month)}</p>
       <h1>

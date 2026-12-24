@@ -18,7 +18,7 @@ export default async function StateCouncilsPage({ params }: { params: Promise<{ 
   return (
     <div className="wrap section-pad">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href="/councils">← All states</Link>
+        <Link className="back-link" href="/councils">← All states</Link>
       </p>
       <p className="kicker">{s.zone}</p>
       <h1>Local governments in {s.state}</h1>

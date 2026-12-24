@@ -1,9 +1,9 @@
 /*
- * Eye Media Group design tokens (Brand Guidelines v1.0, 2026).
- * This is the single place to update when the Figma visual designs land:
- * components only reference these variables, never raw colours.
+ * Eye Media Group design tokens (Brand Guidelines v1.0, 2026), EyeReport 2027 refresh.
+ * The single place to change colours, type, radii and shadows: components only reference these variables.
  */
 :root {
+  /* Brand */
   --brand-red: #a31111; /* trust, authority, impact */
   --deep-red: #7a0c0c; /* boldness, credibility, seriousness */
   --charcoal: #0b0b0b; /* strength, stability, focus */
@@ -11,50 +11,93 @@
   --white: #ffffff;
   --light-gray: #e5e5e5;
 
-  --bg: var(--charcoal);
-  --surface: #141414;
-  --surface-raised: #1c1c1c;
-  --border: #2c2c2c;
-  --fg: var(--white);
-  --fg-mid: var(--light-gray);
-  --fg-lo: #8c8c8c;
+  /* Light theme (default) */
+  --bg: #f6f6f8;
+  --bg-tint: #eeeef1;
+  --surface: #ffffff;
+  --surface-raised: #fafafb;
+  --surface-sunken: #f0f0f3;
+  --border: #e6e6ea;
+  --border-strong: #cdcdd4;
+  --fg: #111114;
+  --fg-mid: #3c3c43;
+  --fg-lo: #66666f;
+  --accent: #c8100a; /* red that passes contrast on white */
+  --accent-soft: #fdeceb;
+  --accent-ink: #9b0d08;
+  --ink-band: #0c0c0e; /* dark bands: hero, footer, staff sidebar */
+  --ink-band-2: #1b1b1b;
+  --on-ink: #f5f5f4;
+  --on-ink-lo: #a3a3ac;
 
-  --success: #2f8f52;
-  --success-hover: #257241;
-  --success-fg: #7bd79a;
-  --warning-fg: #ffc24b;
-  --danger-fg: #ff6b60;
+  --success: #1d7a46;
+  --success-hover: #16623a;
+  --success-fg: #18693c;
+  --success-soft: #e7f5ec;
+  --warning-fg: #8a5a00;
+  --warning-soft: #fdf3dc;
+  --danger-fg: #b3140c;
+  --danger-soft: #fdeceb;
+  --info-fg: #1f4e8c;
+  --info-soft: #e9f0fa;
 
-  --font: var(--font-montserrat), 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
-    sans-serif;
-  --max-w: 1180px;
+  /* Type */
+  --font: var(--font-montserrat), 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: clamp(1.45rem, 2.6vw, 1.95rem);
+  --fs-2xl: clamp(1.9rem, 4vw, 2.9rem);
+  --fs-hero: clamp(2.7rem, 6.4vw, 5.3rem);
 
-  color-scheme: dark;
+  /* Shape and depth */
+  --r-xs: 9px;
+  --r-sm: 12px;
+  --r: 18px;
+  --r-lg: 26px;
+  --r-pill: 999px;
+  --shadow-xs: 0 1px 2px rgba(15, 15, 25, 0.06);
+  --shadow-sm: 0 1px 2px rgba(15, 15, 25, 0.05), 0 2px 8px rgba(15, 15, 25, 0.05);
+  --shadow: 0 2px 6px rgba(15, 15, 25, 0.05), 0 12px 32px rgba(15, 15, 25, 0.08);
+  --shadow-lg: 0 8px 24px rgba(15, 15, 25, 0.1), 0 30px 60px rgba(15, 15, 25, 0.12);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--bright-red) 28%, transparent);
+
+  --max-w: 1240px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --bg: #f4f4f2;
-    --surface: #ffffff;
-    --surface-raised: #ffffff;
-    --border: #dcdcdc;
-    --fg: #101010;
-    --fg-mid: #3a3a3a;
-    --fg-lo: #6e6e6e;
-    --success-fg: #1f7a42;
-    --warning-fg: #9a6400;
-    --danger-fg: #b3140c;
-    color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0d0d;
+    --bg-tint: #121212;
+    --surface: #161616;
+    --surface-raised: #1c1c1c;
+    --surface-sunken: #111111;
+    --border: #2a2a2a;
+    --border-strong: #3a3a3a;
+    --fg: #f5f5f4;
+    --fg-mid: #d6d4d0;
+    --fg-lo: #9a9792;
+    --accent: #ff3b30;
+    --accent-soft: #2a1210;
+    --accent-ink: #ff8a80;
+    --ink-band: #080808;
+    --ink-band-2: #141414;
+    --success-fg: #6fd39a;
+    --success-soft: #10261a;
+    --warning-fg: #ffc24b;
+    --warning-soft: #2a2110;
+    --danger-fg: #ff7b70;
+    --danger-soft: #2a1210;
+    --info-fg: #8db7f0;
+    --info-soft: #111c2b;
+    --shadow-xs: none;
+    --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.02);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 30px 60px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
   }
-}
-
-:root[data-theme='dark'] {
-  --bg: var(--charcoal);
-  --surface: #141414;
-  --surface-raised: #1c1c1c;
-  --border: #2c2c2c;
-  --fg: var(--white);
-  --fg-mid: var(--light-gray);
-  --fg-lo: #8c8c8c;
-  color-scheme: dark;
 }

@@ -33,7 +33,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
   return (
     <article className="wrap narrow section-pad" data-testid="public-report">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href="/feed">← All reports</Link>
+        <Link className="back-link" href="/feed">← All reports</Link>
       </p>
       <p className="kicker">{report.category}</p>
       <h1 className="public-title">{report.title}</h1>
@@ -51,7 +51,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ r
         </div>
       )}
 
-      <p style={{ whiteSpace: 'pre-wrap' }}>{report.description}</p>
+      <p className="lede">{report.description}</p>
 
       {report.photos.length > 0 && (
         <div className="report-photos">

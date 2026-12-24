@@ -2,3 +2,7 @@
 .mail/
 eyereport-release.zip
 .storage/
+
+# Design preview (scripts/preview-seed.mjs, scripts/preview-shots.mjs)
+.preview-storage/
+preview-shots/

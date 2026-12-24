@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EyeGlyph } from '@/components/Logo'
 import { councilPath, findCouncil } from '@/lib/councils'
 import { formatLagos } from '@/lib/format'
 import type { ProjectItem } from '@/lib/project-data'
@@ -16,10 +17,13 @@ export function ProjectList({ items, showCouncil = true }: { items: ProjectItem[
         const c = findCouncil(x.state, x.council)
         return (
           <li key={x.reference} className="feed-item">
-            {x.photo ? <img className="feed-thumb" src={`/api/media/${x.photo}`} alt="" loading="lazy" /> : null}
+            {x.photo ? <img className="feed-thumb" src={`/api/media/${x.photo}`} alt="" loading="lazy" /> : <div className="feed-thumb feed-nophoto" aria-hidden="true">
+                <EyeGlyph />
+              </div>}
+            <span className="feed-tag">{PROJECT_TYPE_LABELS[x.type]}</span>
             <div className="feed-body">
               <p className="feed-meta">
-                <ProgressBadge progress={x.progress} /> <span>{PROJECT_TYPE_LABELS[x.type]}</span>
+                <ProgressBadge progress={x.progress} />
               </p>
               <h3>
                 <Link href={`/projects/${x.reference}`}>{x.title}</Link>

@@ -52,9 +52,9 @@ export default async function CouncilPage({ params, searchParams }: { params: Pr
     : [null, null]
   const notice = sp.msg ? MESSAGES[sp.msg] : undefined
   return (
-    <div className="wrap section-pad">
+    <div className="wrap section-pad council-page">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href={`/councils/${c.stateSlug}`}>← {c.state}</Link>
+        <Link className="back-link" href={`/councils/${c.stateSlug}`}>← {c.state}</Link>
       </p>
       {notice && (
         <div className="alert alert-success" role="status" data-testid="notice">

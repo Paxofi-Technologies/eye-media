@@ -11,7 +11,7 @@ const NIGERIA: [[number, number], [number, number]] = [
   [2.67, 4.27],
   [14.68, 13.89],
 ]
-const RED = '#c8102e'
+const RED = '#e10600'
 
 /**
  * Public map of reports. Points are already rounded to about 1 km on the server (D29, D38), so the map shows the area

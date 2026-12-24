@@ -32,7 +32,7 @@ export default async function CouncilFiguresEditPage({ params, searchParams }: {
   return (
     <>
       <p style={{ margin: '0 0 12px' }}>
-        <Link href={`/admin/councils?state=${c.stateSlug}`}>← {c.state}</Link>
+        <Link className="back-link" href={`/admin/councils?state=${c.stateSlug}`}>← {c.state}</Link>
       </p>
       {notice && (
         <div className={`alert alert-${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} data-testid="notice">

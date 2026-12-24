@@ -23,7 +23,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ referen
   return (
     <div className="wrap narrow section-pad">
       <p style={{ margin: '0 0 16px' }}>
-        <Link href={`/projects/${reference}`}>← {project.title}</Link>
+        <Link className="back-link" href={`/projects/${reference}`}>← {project.title}</Link>
       </p>
       <h1 style={{ fontWeight: 800, margin: '0 0 6px' }}>Send an update</h1>
       <p className="page-intro">
