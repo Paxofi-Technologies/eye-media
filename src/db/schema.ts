@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { RIGHTS_BASES } from '../lib/rights'
 import {
   mysqlTable,
+  type AnyMySqlColumn,
   mysqlEnum,
   char,
   varchar,
@@ -102,6 +103,8 @@ export const videos = mysqlTable(
     summary: varchar('summary', { length: 400 }),
     description: text('description'),
     categoryId: ref('category_id').references(() => videoCategories.id, { onDelete: 'set null' }),
+    // The Eye TV programme this is an episode of (D27).
+    programmeId: ref('programme_id').references((): AnyMySqlColumn => programmes.id, { onDelete: 'set null' }),
     source: mysqlEnum('source', ['staff', 'eye_report']).notNull().default('staff'),
     // Mux for everything new. 'youtube' and 'upload' rows are older content: 'youtube' no longer plays.
     // 'upload' = an old file stored on the server before Mux (no longer served); provider_ref was the media_uploads id.
@@ -139,6 +142,7 @@ export const videos = mysqlTable(
     uniqueIndex('videos_slug_idx').on(t.slug),
     index('videos_status_published_idx').on(t.status, t.publishedAt),
     index('videos_category_idx').on(t.categoryId),
+    index('videos_programme_idx').on(t.programmeId),
     index('videos_mux_asset_idx').on(t.muxAssetId),
     uniqueIndex('videos_external_ref_uq').on(t.externalRef),
   ],
@@ -364,6 +368,43 @@ export const channels = mysqlTable(
     updatedAt: ts('updated_at').notNull().$defaultFn(now),
   },
   (t) => [uniqueIndex('channels_slug_idx').on(t.slug)],
+)
+
+/** The programmes of Eye TV (D27). `colour` paints the programme's card; hidden ones are off the public pages. */
+export const programmes = mysqlTable(
+  'programmes',
+  {
+    id: id(),
+    slug: varchar('slug', { length: 80 }).notNull(),
+    name: varchar('name', { length: 80 }).notNull(),
+    description: varchar('description', { length: 300 }).notNull(),
+    colour: varchar('colour', { length: 7 }).notNull(),
+    isNews: boolean('is_news').notNull().default(false),
+    active: boolean('active').notNull().default(true),
+    position: int('position').notNull().default(0),
+    createdAt: ts('created_at').notNull().$defaultFn(now),
+    updatedAt: ts('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex('programmes_slug_idx').on(t.slug)],
+)
+
+export const TIMETABLE_MODES = ['episode', 'repeat', 'replay', 'filler'] as const
+
+/** The timetable that repeats every day. A block runs until the next one starts; times are minutes of the Lagos day. */
+export const timetableBlocks = mysqlTable(
+  'timetable_blocks',
+  {
+    id: id(),
+    channelId: ref('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    startMinute: int('start_minute').notNull(),
+    programmeId: ref('programme_id').references(() => programmes.id, { onDelete: 'set null' }),
+    // Shown instead of the programme's name, for example "EYE TV Midday News".
+    name: varchar('name', { length: 80 }),
+    mode: mysqlEnum('mode', TIMETABLE_MODES).notNull().default('episode'),
+  },
+  (t) => [index('timetable_blocks_channel_idx').on(t.channelId, t.startMinute)],
 )
 
 export const CHANNEL_SLOT_KINDS = ['video', 'live_event'] as const

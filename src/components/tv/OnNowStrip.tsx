@@ -36,6 +36,7 @@ export function OnNowStrip({ now }: { now: PublicNow | null }) {
           {live ? 'Live on Eye TV' : onAir ? 'On Eye TV now' : 'Eye TV'}
         </span>
         <span className="on-now-title">{label}</span>
+        {now.episode && <span className="on-now-episode">{now.episode}</span>}
         {progress != null && (
           <span className="on-now-bar" aria-hidden="true">
             <i style={{ width: `${progress}%` }} />

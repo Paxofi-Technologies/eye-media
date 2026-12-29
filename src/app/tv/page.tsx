@@ -5,14 +5,16 @@ import { playbackForEvent } from '@/lib/playback-server'
 import { Ambient } from '@/components/tv/Ambient'
 import { OnNowStrip } from '@/components/tv/OnNowStrip'
 import { SchedulePanel } from '@/components/tv/Schedule'
+import { ProgrammeArt } from '@/components/tv/ProgrammeArt'
 import { getPublicNow } from '@/lib/channel-public'
+import { getTimetable } from '@/lib/programmes'
 import { VerifiedBadge, VideoCard } from '@/components/tv/VideoCard'
 import { requestTime } from '@/lib/schedule'
 import { getCategoriesWithCounts, getEditorsPicks, getFeatured, getLatest, getLiveEvents, getUpcomingEvents } from '@/lib/tv'
 
 export default async function TvHome() {
   const now = requestTime()
-  const [liveEvents, featured, schedule, picks, categories, onNow] = await Promise.all([
+  const [liveEvents, featured, schedule, picks, categories, onNow, table] = await Promise.all([
     getLiveEvents(),
     getFeatured(),
     getUpcomingEvents(4),
@@ -20,12 +22,14 @@ export default async function TvHome() {
     getCategoriesWithCounts(),
     // The home page must still render if the channel query fails.
     getPublicNow().catch(() => null),
+    getTimetable().catch(() => null),
   ])
   const live = liveEvents[0] ?? null
   const latest = await getLatest(4, live ? undefined : featured?.id)
   const lead = !live ? (featured ?? latest[0] ?? null) : null
   const latestList = lead && !featured ? latest.slice(1) : latest
   const [first, ...rest] = latestList
+  const programmes = table?.programmes.filter((p) => p.active) ?? []
 
   return (
     <>
@@ -98,6 +102,25 @@ export default async function TvHome() {
                 <VideoCard key={v.id} video={v} index={i + 1} variant="side" />
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {programmes.length > 0 && (
+        <section className="wrap section-pad tight-top" aria-labelledby="prog-h">
+          <div className="section-head">
+            <h2 id="prog-h">Programmes</h2>
+            <Link className="see-all" href="/tv/programmes">
+              All programmes
+            </Link>
+          </div>
+          <div className="scroll-row">
+            {programmes.map((p) => (
+              <Link key={p.id} className="card programme-card" href={`/tv/programmes/${p.slug}`}>
+                <ProgrammeArt programme={p} />
+                <h3>{p.name}</h3>
+              </Link>
+            ))}
           </div>
         </section>
       )}

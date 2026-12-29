@@ -58,10 +58,13 @@ export default async function ChannelAdminPage({ searchParams }: { searchParams:
         <div>
           <h1>Channel schedule</h1>
           <div className="sub">
-            What Eye TV plays, in Lagos time. On air {settings.onAirStart}–{settings.onAirEnd}; gaps play the fallback playlist.
+            What Eye TV plays, in Lagos time. {settings.onAirStart === settings.onAirEnd ? 'On air 24 hours' : `On air ${settings.onAirStart}–${settings.onAirEnd}`}; gaps play the fallback playlist.
           </div>
         </div>
         <div className="action-row" style={{ gap: 8 }}>
+          <Link className="btn btn-primary" href={`/admin/day?date=${date}`}>
+            Fill the day
+          </Link>
           <Link className="btn btn-ghost" href="/admin/channel/settings">
             Hours &amp; fallback
           </Link>

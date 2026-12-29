@@ -20,6 +20,8 @@ export type PublicNow = {
   /** Stable id of what is playing (slot, live event or fallback video) so the client can tell when it changed. */
   key: string
   title: string | null
+  /** The episode, when `title` is the name of its programme. */
+  episode: string | null
   /** When the current item began (ms); the viewer's position is serverNow - startedAt. */
   startedAt: number | null
   /** When it ends (ms), null if unknown (live, or no fallback). */
@@ -41,6 +43,8 @@ export type PayloadDeps = {
   signVideo: (privatePlaybackId: string, ttlSeconds: number) => string | null
   /** Public playback id of a live event that is on air (null if it has none). */
   livePlaybackId: (eventId: string) => string | null
+  /** The programme a scheduled video is an episode of, as the timetable names it (null = none). */
+  programmeTitle?: (video: VideoLite, startsAt: Date) => string | null
 }
 
 /** A token must outlive the item it is for, with room for a late client; but never be reusable for long. */
@@ -54,7 +58,8 @@ export function tokenTtlSeconds(now: Date, endsAt: Date | null): number {
 
 function nextOf(n: NextInfo | null, deps: PayloadDeps): PublicNext | null {
   if (!n) return null
-  const title = n.kind === 'video' ? deps.videos.get(n.videoId ?? '')?.title : deps.events.get(n.liveEventId ?? '')?.title
+  const v = n.kind === 'video' ? deps.videos.get(n.videoId ?? '') : undefined
+  const title = n.kind === 'video' ? ((v && deps.programmeTitle?.(v, n.startsAt)) ?? v?.title) : deps.events.get(n.liveEventId ?? '')?.title
   return { kind: n.kind, title: title ?? (n.kind === 'video' ? 'Programme' : 'Live event'), startsAt: n.startsAt.getTime() }
 }
 
@@ -75,12 +80,14 @@ export function buildPublicNow(n: ChannelNow, deps: PayloadDeps): PublicNow {
     offAir: null as PublicNow['offAir'],
     fallbackReason: null as PublicNow['fallbackReason'],
     liveEventId: null as string | null,
+    episode: null as string | null,
   }
 
   switch (n.state) {
     case 'program': {
       const v = deps.videos.get(n.videoId)
-      return { ...base, state: 'program', key: `slot:${n.slotId}`, title: v?.title ?? null, startedAt: n.startsAt.getTime(), endsAt: n.endsAt.getTime(), playback: videoPlayback(n.videoId, n.endsAt, deps) }
+      const programme = v ? (deps.programmeTitle?.(v, n.startsAt) ?? null) : null
+      return { ...base, state: 'program', key: `slot:${n.slotId}`, title: programme ?? v?.title ?? null, episode: programme ? v!.title : null, startedAt: n.startsAt.getTime(), endsAt: n.endsAt.getTime(), playback: videoPlayback(n.videoId, n.endsAt, deps) }
     }
     case 'live': {
       const ev = deps.events.get(n.liveEventId)
@@ -168,8 +175,8 @@ export function guideEntries(
 
 /* ---------------- TV guide: channel programmes and live events together ---------------- */
 
-export type GuideItem =
-  | { type: 'programme'; at: number; entry: GuideEntry }
+export type GuideItem<E extends GuideEntry = GuideEntry> =
+  | { type: 'programme'; at: number; entry: E }
   /** A live event (rich row). `onChannel`: it is also scheduled on the Eye TV channel. */
   | { type: 'event'; at: number; eventId: string; onChannel: boolean }
 
@@ -177,10 +184,10 @@ export type GuideItem =
  * One day of the TV guide (FR-14.9). `events` are the day's live events after the city filter. With a city
  * chosen, only that city's live events are listed (the filter is for live events; channel programmes have no city).
  */
-export function mergeGuide(entries: GuideEntry[], events: { id: string; startsAt: Date }[], city: string | null): GuideItem[] {
+export function mergeGuide<E extends GuideEntry>(entries: E[], events: { id: string; startsAt: Date }[], city: string | null): GuideItem<E>[] {
   const eventIds = new Set(events.map((e) => e.id))
   const onChannel = new Set(entries.filter((e) => e.liveEventId).map((e) => e.liveEventId!))
-  const items: GuideItem[] = []
+  const items: GuideItem<E>[] = []
   for (const e of entries) {
     if (e.kind === 'live_event' && e.liveEventId && eventIds.has(e.liveEventId)) continue // shown as the event row below
     if (city) continue

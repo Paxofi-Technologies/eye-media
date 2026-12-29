@@ -13,7 +13,7 @@ export function slugify(input: string): string {
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 // Top-level /tv/* routes that a video slug must never shadow.
-export const RESERVED_SLUGS = new Set(['live', 'archive', 'submit', 'editorial-policy', 'search', 'category', 'new'])
+export const RESERVED_SLUGS = new Set(['live', 'archive', 'submit', 'editorial-policy', 'search', 'category', 'new', 'channel', 'schedule', 'programmes'])
 
 /** Builds a URL-safe slug that never collides with reserved routes. `suffix` disambiguates duplicates. */
 export function videoSlug(title: string, suffix?: string): string {

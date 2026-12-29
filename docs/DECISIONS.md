@@ -144,3 +144,17 @@ target backend, Vite removed) was approved by the owner on 10 Oct 2026. See [ARC
 - Images are kept in the database, so they survive a new release and are in the database backup.
 - Mux always fetches the stamp from one fixed address (`/api/brand/stamp.png`), so an event prepared earlier gets the current logo when it goes live. Recordings keep the logo they were made with.
 - Not covered: the small icon in the browser tab, the words *Eye TV* in text, and the separate EyeReport site. These need a release.
+
+### D27 — Programmes and a daily timetable (approved by the owner, 29 Dec 2026)
+**Decision:** Eye TV has 13 programmes and one timetable of 27 slots that repeats every day, from 06:00 for 24 hours. Staff can change both in the admin area.
+- A slot has only a start time and runs until the next one starts, so gaps and overlaps cannot happen.
+- *Fill the day* places the newest episode that hasn't aired, or repeats an earlier one. It never changes what is already placed.
+- **News is never filled automatically**, so an old bulletin cannot go out by mistake. Staff choose each one.
+- The guide shows the plan for time ahead. For past time it lists only what was scheduled.
+
+**Waiting for the owner's answers. Built with these assumptions, all changeable by staff without a release except the weekend timetable:**
+- World Discovery, EYE Entertainment and Beyond Limits repeat their daytime episode in the evening.
+- The timetable is the same at weekends.
+- Around the World is described as "International stories, cultures and places".
+- 11:45 "Business 360 / Feature" is a short Business 360.
+- 20:50 plays the fallback videos until the headlines and continuity wording is known.

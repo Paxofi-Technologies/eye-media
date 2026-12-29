@@ -252,6 +252,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
             {data.state === 'live' ? 'LIVE NOW' : 'ON NOW'}
           </span>
           <strong>{data.title ?? 'Eye TV'}</strong>
+          {data.episode && <span>{data.episode}</span>}
         </div>
         <div className="play">
           <PlayIcon size={64} />
@@ -278,7 +279,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
           capRenditionToPlayerSize={dataSaver ? true : undefined}
           title={data.title ?? 'Eye TV'}
           metadata={{
-            video_title: data.title ?? 'Eye TV',
+            video_title: [data.title ?? 'Eye TV', data.episode].filter(Boolean).join(': '),
             player_name: 'eye-tv-channel',
           }}
           accentColor="#E10600"
@@ -352,6 +353,7 @@ export function ChannelPlayer({ initial }: { initial: PublicNow | null }) {
               {offline && <span className="channel-offline">Reconnecting…</span>}
             </div>
             <h2>{data.title ?? 'Eye TV'}</h2>
+            {data.episode && <p className="channel-episode">{data.episode}</p>}
             {progress != null && data.startedAt != null && data.endsAt != null && (
               <div className="channel-progress">
                 <span>{formatClock(new Date(data.startedAt))}</span>

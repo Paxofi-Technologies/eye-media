@@ -35,6 +35,7 @@ export type VideoLite = {
   durationSeconds: number | null
   rightsBasis: string | null
   rightsValidUntil: Date | null
+  programmeId?: string | null
 }
 
 export type EventLite = { id: string; title: string; status: 'scheduled' | 'live' | 'ended' | 'cancelled' }

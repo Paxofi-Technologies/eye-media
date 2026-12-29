@@ -12,6 +12,7 @@ import { getModerationHistory, getVideoForStaff } from '@/lib/admin'
 import { requireStaff } from '@/lib/auth'
 import { formatCount, formatDateTime } from '@/lib/format'
 import { can, canEditVideo, canViewVideo } from '@/lib/rbac'
+import { loadProgrammes } from '@/lib/programmes'
 import { getCategories } from '@/lib/tv'
 import { uploadsEnabled } from '@/lib/uploads'
 
@@ -45,7 +46,7 @@ export default async function EditVideoPage({
   const v = row.video
   if (!canViewVideo(user, v)) notFound()
 
-  const [categories, history] = await Promise.all([getCategories(), getModerationHistory(v.id)])
+  const [categories, programmes, history] = await Promise.all([getCategories(), loadProgrammes(), getModerationHistory(v.id)])
   const canEdit = canEditVideo(user, v)
   const canPublish = can(user.role, 'video.publish')
   const inQueue = v.status === 'pending' || v.status === 'flagged'
@@ -72,6 +73,7 @@ export default async function EditVideoPage({
         <VideoForm
           initial={{ ...v, slug: v.slug }}
           categories={categories}
+          programmes={programmes}
           canEdit={canEdit}
           uploadsEnabled={uploadsEnabled()}
           canSetRights={can(user.role, 'channel.manage')}

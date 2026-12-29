@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/tv/channel', label: 'Watch TV', prominent: true },
   { href: '/tv/live', label: 'Live events' },
   { href: '/tv/schedule', label: 'TV guide' },
+  { href: '/tv/programmes', label: 'Programmes' },
   { href: '/tv/archive', label: 'Archive' },
 ]
 

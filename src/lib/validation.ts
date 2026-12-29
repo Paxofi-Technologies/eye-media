@@ -65,6 +65,7 @@ export const videoSchema = z.object({
   summary: optionalText(400),
   description: optionalText(10000),
   categoryId: optionalUuid,
+  programmeId: optionalUuid,
   duration: z
     .string()
     .trim()

@@ -73,6 +73,7 @@ export default async function TvLayout({ children }: { children: React.ReactNode
                 <li><Link href="/tv/channel">Watch Eye TV</Link></li>
                 <li><Link href="/tv/live">Live events</Link></li>
                 <li><Link href="/tv/schedule">TV guide</Link></li>
+                <li><Link href="/tv/programmes">Programmes</Link></li>
                 <li><Link href="/tv/archive">Archive</Link></li>
                 <li><Link href="/tv/editorial-policy">Editorial policy</Link></li>
               </ul>

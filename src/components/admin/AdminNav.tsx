@@ -35,6 +35,26 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M8 21h8M12 18v3M9 9l5 3-5 3V9z" />
     </>
   ),
+  day: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5" />
+    </>
+  ),
+  timetable: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  programmes: (
+    <>
+      <rect x="3" y="4" width="7.5" height="7" rx="1.5" />
+      <rect x="13.5" y="4" width="7.5" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7.5" height="7" rx="1.5" />
+      <rect x="13.5" y="14" width="7.5" height="7" rx="1.5" />
+    </>
+  ),
   audience: (
     <>
       <path d="M3 21h18" />
