@@ -152,9 +152,9 @@ target backend, Vite removed) was approved by the owner on 10 Oct 2026. See [ARC
 - **News is never filled automatically**, so an old bulletin cannot go out by mistake. Staff choose each one.
 - The guide shows the whole timetable for today and the days ahead. Days that are over list only what was scheduled.
 
-**Waiting for the owner's answers. Built with these assumptions, all changeable by staff without a release except the weekend timetable:**
-- World Discovery, EYE Entertainment and Beyond Limits repeat their daytime episode in the evening.
-- The timetable is the same at weekends.
+**The owner's answers (29 Dec 2026). Nothing had to change in the app:**
+- World Discovery (19:20), EYE Entertainment (21:30) and Beyond Limits (22:30) repeat their daytime episode in the evening.
+- Weekends use the same timetable for now. The owner expects to add some weekend programmes later; a separate weekend timetable needs a new release.
 - Around the World is described as "International stories, cultures and places".
-- 11:45 "Business 360 / Feature" is a short Business 360.
-- 20:50 plays the fallback videos until the headlines and continuity wording is known.
+- Business 360 covers finance, business, entrepreneurship and investment, as its description says. The 11:45 "Business 360 / Feature" slot is treated as a short Business 360.
+- The cut-off note about news headlines and continuity is to be ignored. The 20:50 "Programme continuity" slot is in the owner's timetable, so it stays and plays the fallback videos.
