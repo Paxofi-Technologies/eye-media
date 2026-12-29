@@ -85,7 +85,7 @@ const plain = (e: GuideEntry): DayGuideEntry => ({ ...e, episode: null, programm
 /**
  * The guide for one broadcast day: the timetable, with the episode under each programme once one is chosen. Anything
  * else on the schedule (a live event, a special) takes its own row and pushes the timetable aside for that time.
- * Past time is listed only as it was really scheduled, never from the timetable.
+ * Today shows the whole timetable. A day that is over lists only what was really scheduled.
  */
 export function timetableGuide(input: {
   blocks: DayBlock[]
@@ -115,9 +115,10 @@ export function timetableGuide(input: {
     const p = v?.programmeId && !e.replaced ? programmes.get(v.programmeId) : undefined
     out.push(p ? { ...plain(e), title: p.name, episode: e.title, programmeSlug: p.active ? p.slug : null, isNews: p.isNews } : plain(e))
   }
+  const over = blocks.length > 0 && blocks.at(-1)!.endsAt <= now
   for (const b of blocks) {
     const mine = own.get(b.id)!
-    if (b.endsAt <= now && !mine.length) continue
+    if (over && !mine.length) continue
     // The parts of the block that nothing else takes.
     let parts: [number, number][] = [[b.startsAt.getTime(), b.endsAt.getTime()]]
     for (const o of others) {

@@ -132,9 +132,10 @@ describe('timetableGuide', () => {
     ])
   })
 
-  it('does not claim that something aired when it did not', () => {
-    const g = guide([slot('s', 'v', at(6), 50)], [ep('v', 'wd', 50)], at(12))
-    expect(g.map((e) => e.title)).toEqual(['WD', 'BIZ', 'WD', 'Continuity', 'Repeats'])
+  it('keeps the whole of today, and lists a day that is over only as it was scheduled', () => {
+    const s = [slot('s', 'v', at(6), 50)]
+    expect(guide(s, [ep('v', 'wd', 50)], at(23))).toHaveLength(6)
+    expect(guide(s, [ep('v', 'wd', 50)], at(30)).map((e) => e.title)).toEqual(['WD'])
   })
 })
 

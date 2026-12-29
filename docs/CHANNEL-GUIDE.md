@@ -62,7 +62,7 @@ Eye TV runs 24 hours. The TV day starts at **06:00** and follows the same timeta
 - **Watch TV** (`/tv/channel`): one tap starts the channel at the point everyone else is at. There is no skipping; pausing shows **Back to live**, which returns to the current point. When a programme ends, the next starts on its own. Below the player: *Now playing* with a progress bar, *Up next*, and what is coming next. The name of the programme is shown first, with the episode under it.
 - **Screens:** *Off air* (with the time it comes back), *Starting soon* (countdown to a live event), *Eye TV selection* (the fallback playlist), *LIVE* (a live event has taken over), and a short message if a programme cannot play (the player retries).
 - **Data saver** (tick box under the player, remembered on the phone): keeps video quality low to save data. Without it, quality already adapts to the connection.
-- **TV guide** (`/tv/schedule`): the whole TV day from 06:00 to 06:00, with every programme, its episode once chosen, live events, and quick links to *now* and to the news. Times already past list only what was really scheduled.
+- **TV guide** (`/tv/schedule`): the whole TV day from 06:00 to 06:00, with every programme, its episode once chosen, live events, and quick links to *now* and to the news. Days that are over list only what was really scheduled.
 - **Programmes** (`/tv/programmes`): every programme, when it is on, and its episodes that are published on the website.
 - In the TV guide, the city filter shows only that city's live events. Live events also on the channel are marked *On Eye TV channel*.
 - Programmes that cannot air (not cleared, expired, withdrawn) are never listed by title.
