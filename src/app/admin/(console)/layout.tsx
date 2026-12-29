@@ -23,6 +23,11 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   ]
   if (can(user.role, 'live.manage')) items.push({ href: '/admin/live', label: 'Live & Schedule', icon: 'live', group: 'On air' })
   if (can(user.role, 'channel.manage')) items.push({ href: '/admin/channel', label: 'Channel schedule', icon: 'channel', group: 'On air' })
+  if (can(user.role, 'channel.manage')) {
+    items.push({ href: '/admin/day', label: 'Fill the day', icon: 'day', group: 'On air' })
+    items.push({ href: '/admin/timetable', label: 'Daily timetable', icon: 'timetable', group: 'On air' })
+    items.push({ href: '/admin/programmes', label: 'Programmes', icon: 'programmes', group: 'On air' })
+  }
   if (can(user.role, 'channel.manage')) items.push({ href: '/admin/on-air', label: 'On-air graphics', icon: 'graphics', group: 'On air' })
   if (can(user.role, 'channel.manage')) items.push({ href: '/admin/audience', label: 'Channel audience', icon: 'audience', group: 'On air' })
   if (can(user.role, 'audit.view')) items.push({ href: '/admin/audit', label: 'Audit & History', icon: 'audit', group: 'Administration' })

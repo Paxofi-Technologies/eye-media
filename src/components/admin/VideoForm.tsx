@@ -15,6 +15,7 @@ export type VideoFormValues = {
   summary: string | null
   description: string | null
   categoryId: string | null
+  programmeId?: string | null
   provider: 'youtube' | 'upload' | 'mux'
   providerRef: string | null
   mediaStatus: 'ready' | 'processing' | 'errored'
@@ -35,12 +36,14 @@ export type VideoFormValues = {
 export function VideoForm({
   initial,
   categories,
+  programmes,
   canEdit,
   uploadsEnabled,
   canSetRights = false,
 }: {
   initial: VideoFormValues | null
   categories: { id: string; name: string }[]
+  programmes: { id: string; name: string }[]
   canEdit: boolean
   uploadsEnabled: boolean
   canSetRights?: boolean
@@ -94,6 +97,18 @@ export function VideoForm({
               {(p) => <input {...p} name="location" maxLength={160} defaultValue={v?.location ?? ''} placeholder="e.g. Ajah, Lagos" />}
             </Field>
           </div>
+          <Field id="programmeId" label="Eye TV programme" hint="The programme this is an episode of. It then shows on that programme's page and can fill its times in the timetable." error={e.programmeId}>
+            {(p) => (
+              <select {...p} name="programmeId" defaultValue={v?.programmeId ?? ''}>
+                <option value="">— None —</option>
+                {programmes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
           <div className="field-row">
             <Field id="reporterName" label="Reporter credit" error={e.reporterName}>
               {(p) => <input {...p} name="reporterName" maxLength={120} defaultValue={v?.reporterName ?? ''} />}

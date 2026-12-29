@@ -198,6 +198,7 @@ export async function saveVideo(_prev: ActionState, form: FormData): Promise<Act
     summary: d.summary,
     description: d.description,
     categoryId: d.categoryId,
+    programmeId: d.programmeId,
     durationSeconds: d.duration,
     location: d.location,
     tags: d.tags,

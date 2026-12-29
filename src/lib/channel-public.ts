@@ -6,6 +6,8 @@ import { buildPublicNow, type PublicNow } from './channel-payload'
 import { isMuxId } from './playback'
 import { muxStatus } from './mux'
 import { signPlaybackToken } from './mux-security'
+import { getTimetable } from './programmes'
+import { programmeTitle } from './timetable'
 import { noteOnAir } from './viewing-store'
 
 /**
@@ -17,7 +19,7 @@ let cached: { builtAt: number; value: PublicNow } | null = null
 let inflight: Promise<PublicNow> | null = null
 
 async function build(at: Date): Promise<PublicNow> {
-  const { now, videos, events } = await getChannelNow(at)
+  const [{ now, videos, events }, table] = await Promise.all([getChannelNow(at), getTimetable()])
 
   // Only a live event that is on air exposes its public playback id.
   let livePublicId: string | null = null
@@ -35,6 +37,7 @@ async function build(at: Date): Promise<PublicNow> {
     events,
     signVideo: (privateId, ttl) => (muxStatus().signing && isMuxId(privateId) ? signPlaybackToken(privateId, 'v', ttl) : null),
     livePlaybackId: () => livePublicId,
+    programmeTitle: (v, startsAt) => programmeTitle(v, startsAt, table.blocks, table.byId),
   })
 }
 
@@ -44,7 +47,7 @@ export async function getPublicNow(): Promise<PublicNow> {
   inflight ??= build(new Date(t))
     .then((value) => {
       cached = { builtAt: t, value }
-      noteOnAir(value.key, { title: value.title, state: value.state }, value.validUntil)
+      noteOnAir(value.key, { title: value.episode ? `${value.title}: ${value.episode}` : value.title, state: value.state }, value.validUntil)
       return value
     })
     .finally(() => {

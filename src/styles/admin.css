@@ -234,3 +234,57 @@ a.stat-card:hover { border-color: var(--border-strong); }
 .two-col .form-panel + .form-panel { margin-top: 18px; }
 /* An uploaded logo is made for dark backgrounds: keep one behind it in light mode. */
 @media (prefers-color-scheme: light) { .admin-sidebar .brand-img { box-sizing: content-box; padding: 7px 11px; border-radius: 9px; background: #101014; } }
+
+/* ---------- timetable and programmes (D27) ---------- */
+.tt-strip { margin-bottom: 18px; }
+.tt-strip div { display: flex; gap: 2px; height: 44px; }
+.tt-strip i { flex: 1 1 0; min-width: 2px; border-radius: 4px; }
+.tt-strip p { display: flex; justify-content: space-between; margin: 7px 0 0; font-size: 0.78rem; color: var(--fg-lo); font-variant-numeric: tabular-nums; }
+.tt-list { list-style: none; margin: 16px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.tt-row { display: grid; grid-template-columns: 112px 10px minmax(0, 1fr) minmax(0, 1.7fr) 142px; gap: 14px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--border); font-size: 0.93rem; scroll-margin-top: 20px; }
+.tt-row:first-child { border-top: 0; }
+.tt-row time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-row.is-past { opacity: 0.55; }
+.tt-row.is-now { background: var(--accent-soft); }
+.tt-colour { width: 10px; height: 34px; border-radius: 4px; }
+.tt-what { color: var(--fg-mid); }
+.tt-what form { margin: 0; display: flex; gap: 8px; }
+.tt-what select { flex: 1; min-width: 0; min-height: 40px; padding-block: 6px; font-size: 0.9rem; }
+.tt-state { text-align: right; }
+.tt-state .status-pill { text-transform: none; white-space: nowrap; }
+.keep-form { display: block; border: 0; margin: 0; padding: 0; min-width: 0; }
+.tt-edit .check { font-size: 0.86rem; }
+.tt-edit fieldset fieldset, .tt-edit-head { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 66px 34px; gap: 10px; align-items: center; border: 0; margin: 0; padding: 7px 0; }
+.tt-edit-head { font-size: 0.8rem; font-weight: 600; color: var(--fg-lo); }
+.tt-edit :is(input:not([type='checkbox']), select) { width: 100%; min-width: 0; min-height: 42px; padding: 6px 10px; font-size: 0.9rem; }
+.tt-edit .check { justify-content: center; padding: 0; }
+.tt-edit .check span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.tt-edit .tt-len { font-size: 0.84rem; color: var(--fg-lo); white-space: nowrap; }
+.tt-edit h2 { margin: 22px 0 6px; }
+.tt-edit .keep-form > .btn { margin-top: 18px; }
+.programme-art { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 30%, #050508)); }
+.programme-art svg { display: block; width: 100%; height: 100%; }
+.programme-art-eye { position: absolute; inset: 0; display: grid; place-items: center; }
+.programme-art-eye svg { width: 40%; height: auto; aspect-ratio: 1; }
+.prog-list { list-style: none; margin: 0; padding: 0; }
+.prog-list li + li { border-top: 1px solid var(--border); }
+.prog-list summary { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; cursor: pointer; list-style: none; }
+.prog-list summary::-webkit-details-marker { display: none; }
+.prog-list .programme-art { border-radius: var(--r-xs); }
+.prog-list form { padding: 8px 0 22px; }
+.prog-list .cell-sub { display: block; }
+.form-panel .field input[type='color'] { width: 84px; height: 44px; padding: 4px; }
+@media (max-width: 900px) {
+  .tt-row { grid-template-columns: 8px minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 16px; }
+  .tt-row time { grid-column: 2; }
+  .tt-colour { grid-column: 1; grid-row: 1 / span 3; width: 8px; height: 100%; }
+  .tt-row strong { grid-column: 2; }
+  .tt-what { grid-column: 2 / -1; grid-row: 3; margin-top: 4px; }
+  .tt-state { grid-column: 3; grid-row: 1 / span 2; }
+  .tt-edit-head { display: none; }
+  .tt-edit fieldset fieldset { grid-template-columns: 84px minmax(0, 1fr) auto; padding: 16px 0; border-top: 1px solid var(--border); }
+  .tt-edit fieldset fieldset > select:nth-of-type(1) { grid-column: 2 / -1; }
+  .tt-edit fieldset fieldset > input[name='name'], .tt-edit fieldset fieldset > select:nth-of-type(2) { grid-column: 1 / -1; }
+  .tt-edit .check { justify-content: flex-start; min-height: 44px; gap: 8px; }
+  .tt-edit .check span { position: static; width: auto; height: auto; clip: auto; }
+}

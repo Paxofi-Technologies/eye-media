@@ -90,6 +90,14 @@ async function getEditorsPicksQuery(limit: number): Promise<VideoCard[]> {
     .limit(limit)
 }
 
+/** Episodes of a programme that are on the website. */
+async function getProgrammeVideosQuery(programmeId: string, limit: number): Promise<VideoCard[]> {
+  return cardQuery()
+    .where(and(isPublished, eq(videos.programmeId, programmeId)))
+    .orderBy(desc(videos.publishedAt))
+    .limit(limit)
+}
+
 async function getPublishedVideoQuery(slug: string) {
   const rows = await db
     .select({
@@ -297,6 +305,7 @@ export const getCategories = cached('getCategories', 60_000, getCategoriesQuery)
 export const getFeatured = cached('getFeatured', 30_000, getFeaturedQuery)
 export const getLatest = cached('getLatest', 30_000, getLatestQuery)
 export const getEditorsPicks = cached('getEditorsPicks', 30_000, getEditorsPicksQuery)
+export const getProgrammeVideos = cached('getProgrammeVideos', 30_000, getProgrammeVideosQuery)
 export const getPublishedVideo = cached('getPublishedVideo', 30_000, getPublishedVideoQuery, { max: 500 })
 export const getRelated = cached('getRelated', 30_000, getRelatedQuery, { max: 500 })
 export const searchVideos = cached('searchVideos', 30_000, searchVideosQuery, { max: 300 })

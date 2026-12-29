@@ -20,6 +20,9 @@ export type AuditAction =
   | 'channel.day_copied'
   | 'channel.settings_updated'
   | 'channel.fallback_changed'
+  | 'channel.day_filled'
+  | 'channel.timetable_updated'
+  | 'programme.saved'
   | 'moderation.rejected'
   | 'moderation.flagged'
   | 'live.updated'
@@ -60,6 +63,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   'channel.slot_added': 'Added to the channel schedule',
   'channel.slot_removed': 'Removed from the channel schedule',
   'channel.slot_moved': 'Moved in the channel schedule',
+  'channel.day_filled': 'Filled a day from the timetable',
+  'channel.timetable_updated': 'Changed the daily timetable',
+  'programme.saved': 'Saved a programme',
   'channel.day_copied': 'Copied a channel day',
   'channel.settings_updated': 'Updated channel settings',
   'channel.fallback_changed': 'Changed the fallback playlist',
